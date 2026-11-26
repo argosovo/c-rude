@@ -6,7 +6,8 @@ začne česky nadávat. *Kurva! Do prdele! Ty vole…* Pak normálně pokračuje
 
 ## Instalace
 
-Potřebuješ Claude Code CLI a `python3` v PATH (Linux, macOS, WSL).
+Potřebuješ Claude Code CLI (verze 2.1.271 nebo novější, kvůli nastavení pluginu)
+a `python3` v PATH (Linux, macOS, WSL).
 
 ### Z gitu (doporučeno)
 
@@ -46,16 +47,82 @@ claude plugin uninstall c-rude@c-rude
 claude plugin marketplace remove c-rude
 ```
 
+## Nastavení: nálada
+
+Jak moc a jakým stylem Claude reaguje, určuje **nálada**. Výchozí je `klasika`
+(vulgárně při chybách, jako ve starších verzích).
+
+| nálada | sprostost | ironie | humor | v konverzaci |
+|---|---|---|---|---|
+| `vypnuto` | 0 | 0 | 0 | – (plugin mlčí) |
+| `slusny` | 1 | 1 | 1 | normálně |
+| `klasika` | 4 | 0 | 3 | normálně |
+| `kamarad` | 2 | 2 | 2 | ironie a humor, bez nadávek |
+| `hospoda` | 3 | 2 | 3 | naplno |
+| `dlazdic` | 4 | 3 | 3 | naplno |
+
+Osy:
+
+- **sprostost** 0–4: žádná · slušná (sakra, krucinál) · peprná (do prdele, ty vole)
+  · sprostá (kurva) · vulgární (píča)
+- **ironie** 0–3: žádná · jemná · sarkastická · jedovatá
+- **humor** 0–3: žádný · občas vtip · přirovnání a nadsázka · absurdní přirovnání
+- **konverzace**: `vypnuto` (styl jen při chybách) · `bez-nadavek` (v řeči ironie
+  a humor, nadávky jen při chybách) · `naplno` (v řeči i nadávky)
+
+Úroveň 0 znamená „plugin nic nepřidává“, Claude pak mluví normálně.
+
+**Pojistky (platí vždy):** styl jen v textu odpovědi, nikdy v kódu, commitech,
+souborech ani v textech psaných za tebe. Jen na Clauda, chybu a situaci, nikdy
+na tebe ani na kolegy. Vtip na jednu až dvě věty. Ve vážných chvílích Claude sám
+ubere.
+
+### Výchozí nálada pro všechno
+
+V Claude Code: `/plugin configure c-rude@c-rude` (dialog se ukáže i při instalaci
+přes `/plugin`). Vybereš náladu a případně doladíš jednotlivé osy; „podle nálady“
+znamená, že se osa vezme z nálady.
+
+Z příkazové řádky (`claude plugin install` se na nastavení sám neptá):
+
+```bash
+claude plugin install c-rude@c-rude --scope user --config nalada=slusny
+```
+
+### Rychlé přepnutí pro projekt
+
+```text
+/c-rude:nalada              # co teď platí a odkud
+/c-rude:nalada hospoda      # nálada pro tenhle projekt
+/c-rude:nalada ironie=3     # doladění osy pro tenhle projekt
+/c-rude:nalada vypnuto      # třeba před callem s klientem
+/c-rude:nalada zpet         # zpátky na výchozí
+```
+
+Změna platí od další zprávy, i v ostatních běžících oknech. Ukládá se do dat
+pluginu (`~/.claude/plugins/data/…`), **nikdy do repa**, takže se kolegům nic
+nevnutí. Claude smí náladu přepnout i sám, ale jen když ho o to požádáš
+(„buď slušnej“, „můžeš se rozjet“).
+
+Pořadí: výchozí `klasika` → nastavení pluginu → nastavení projektu. Nálada na
+vyšší úrovni přepíše všechny osy pod sebou, osa přepíše jen sebe.
+
 ## Jak to funguje
 
-- `SessionStart` hook pošle Claudovi pravidlo: „při chybě nejdřív zanadávej, pak oprav“.
-- `PostToolUseFailure` hook při každém selhaném tool callu přihodí náhodnou nadávku.
+- `SessionStart` hook pošle Claudovi pravidlo podle nálady („při chybě nejdřív
+  zanadávej, pak oprav“ + styl v konverzaci + pojistky).
+- `UserPromptSubmit` hook hlídá, jestli se nálada mezitím nezměnila (pak to jednou
+  oznámí), a když je zapnutá konverzace, ke každé zprávě přidá krátkou připomínku stylu.
+- `PostToolUseFailure` hook při každém selhaném tool callu přihodí náhodnou hlášku
+  odpovídající náladě.
 - `PostToolUse` hook pro `Bash` hlídá přerušení a stderr příkazu (traceback,
   `command not found`, `fatal:`…) a když to smrdí, taky přihodí nadávku. Stdout
   se ignoruje, aby hook nenadával na nápovědu nebo obsah souborů se slovem „failed“.
 
-Základní slovník je v `scripts/nadavej.py` v seznamu `NADAVKY`, rozšířený (500+)
-v `scripts/nadavky.py` v seznamu `NADAVKY_EXTRA` – klidně si ho rozšiř.
+Slovník (700+ hlášek) je v `scripts/nadavky.py` v `SKUPINY`, rozdělený do skupin
+s úrovní humoru 0–3. Sprostost hlášky se neurčuje ručně: `scripts/slovnik.py` ji
+spočítá podle nejsprostšího slova (tabulka `KORENY`). Novou hlášku stačí přidat
+do skupiny, zařadí se sama. Hlášky míří na Clauda, chybu nebo situaci, nikdy na lidi.
 
 Po úpravě slovníku zvedni `version` v `.claude-plugin/plugin.json` a plugin
 přeinstaluj (Claude Code používá kopii z cache):
@@ -76,6 +143,8 @@ Test skriptu bez Claude:
 
 ```bash
 echo '{"tool_name":"Bash","tool_error":"exit 1"}' | python3 scripts/nadavej.py PostToolUseFailure
+echo '{"tool_name":"Bash","tool_error":"exit 1"}' | CLAUDE_PLUGIN_OPTION_NALADA=slusny python3 scripts/nadavej.py PostToolUseFailure
+python3 scripts/nalada.py --data /tmp/c-rude-test --projekt . hospoda
 ```
 
 Vytvoření zipu pro kolegy (z kořene projektu, název složky nehraje roli):

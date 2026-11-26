@@ -1,6 +1,77 @@
 {
   "name": "c-rude",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "Claude, rude. Když Claude něco pokazí, začne česky nadávat. Kurva, píča, ty vole... Čistě vtípek.",
-  "author": { "name": "Martin Švanda", "url": "https://github.com/argosovo" }
+  "author": {
+    "name": "Martin Švanda",
+    "url": "https://github.com/argosovo"
+  },
+  "userConfig": {
+    "nalada": {
+      "type": "string",
+      "title": "Nálada",
+      "description": "Výchozí nálada: vypnuto (mlčí), slusny (sakra, krucinál), klasika (vulgárně jen při chybách, jako dřív), kamarad (ironie a humor), hospoda a dlazdic (sprostě i v konverzaci).",
+      "options": [
+        "vypnuto",
+        "slusny",
+        "klasika",
+        "kamarad",
+        "hospoda",
+        "dlazdic"
+      ],
+      "default": "klasika"
+    },
+    "sprostost": {
+      "type": "string",
+      "title": "Sprostost (0–4)",
+      "description": "0 žádná, 1 slušná (sakra), 2 peprná (do prdele), 3 sprostá (kurva), 4 vulgární. „podle nálady“ = vezme se z nálady.",
+      "options": [
+        "podle nálady",
+        "0",
+        "1",
+        "2",
+        "3",
+        "4"
+      ],
+      "default": "podle nálady"
+    },
+    "ironie": {
+      "type": "string",
+      "title": "Ironie (0–3)",
+      "description": "0 žádná, 1 jemná, 2 sarkastická, 3 jedovatá. Vždy jen na Clauda a situaci, nikdy na tebe.",
+      "options": [
+        "podle nálady",
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "default": "podle nálady"
+    },
+    "humor": {
+      "type": "string",
+      "title": "Humor (0–3)",
+      "description": "0 žádný, 1 občas vtip, 2 přirovnání a nadsázka, 3 absurdní přirovnání a hyperboly.",
+      "options": [
+        "podle nálady",
+        "0",
+        "1",
+        "2",
+        "3"
+      ],
+      "default": "podle nálady"
+    },
+    "konverzace": {
+      "type": "string",
+      "title": "V běžné konverzaci",
+      "description": "vypnuto = styl jen při chybách, bez-nadavek = v řeči ironie a humor, naplno = v řeči i nadávky.",
+      "options": [
+        "podle nálady",
+        "vypnuto",
+        "bez-nadavek",
+        "naplno"
+      ],
+      "default": "podle nálady"
+    }
+  }
 }

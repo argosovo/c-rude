@@ -14,3 +14,5 @@ claude plugin install c-rude@c-rude --scope user
 
 echo
 echo "Hotovo. Spusť nový Claude Code a zkus mu zadat něco, co selže."
+echo "Náladu (sprostost, ironie, humor) nastavíš v Claude Code přes /plugin configure c-rude@c-rude,"
+echo "pro jeden projekt přes /c-rude:nalada."
