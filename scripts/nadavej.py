@@ -12,6 +12,7 @@ Hook nikdy nespadne: při jakékoliv chybě skončí s kódem 0 a bez výstupu.
 """
 import json
 import os
+import random
 import sys
 import time
 from datetime import datetime
@@ -25,6 +26,7 @@ try:
         nacti_projekt,
         nacti_stav_session,
         spocitej,
+        spocitej_hlas,
         spocitej_reakci,
         uklid_sessions,
         uloz_oznamenou,
@@ -36,6 +38,7 @@ try:
         konec_obdobi,
         oslava,
         oznameni_zmeny,
+        oznameni_zmeny_hlasu,
         poznamka_obdobi,
         pravidlo_session,
         pripominka,
@@ -99,7 +102,50 @@ def _deploy(nalada, data_dir, session, prikaz, ted: datetime) -> Optional[str]:
 ODSTUP_REAKCI = 5  # na nadávku uživatele nanejvýš jednou za tolik zpráv
 
 
-def _reakce_uzivatele(nalada, styl, data_dir, session, prompt, ted: datetime) -> Optional[str]:
+def _hlas(globalni, projekt_vrstva, data_dir, session):
+    """Zvolený hlas (nářečí nebo postava), nebo None. `nahodny` se vylosuje jednou na session."""
+    from hlasy import NAHODNY, ZADNY, hlas_podle_id, nacti_hlasy
+
+    hodnota, _ = spocitej_hlas(globalni, projekt_vrstva)
+    if hodnota == ZADNY:
+        return None
+    if hodnota != NAHODNY:
+        return hlas_podle_id(hodnota)
+    stav = nacti_stav_session(data_dir, session)
+    zaznam = stav.get("hlas") or {}
+    vybrany = hlas_podle_id(zaznam.get("vybrany")) if isinstance(zaznam.get("vybrany"), str) else None
+    if vybrany:
+        return vybrany
+    moznosti = list(nacti_hlasy())
+    if not moznosti:
+        return None
+    vybrany = hlas_podle_id(random.choice(moznosti))
+    if vybrany:
+        stav["hlas"] = {**zaznam, "vybrany": vybrany.id}
+        uloz_stav_session(data_dir, session, stav)
+    return vybrany
+
+
+def _zapis_oznameny_hlas(data_dir, session, hlas) -> None:
+    stav = nacti_stav_session(data_dir, session)
+    stav["hlas"] = {**(stav.get("hlas") or {}), "oznameny": hlas.id if hlas else ""}
+    uloz_stav_session(data_dir, session, stav)
+
+
+def _zmena_hlasu(data_dir, session, hlas) -> Optional[str]:
+    """Oznámení změny hlasu (jednou). Bez záznamu o oznámeném hlasu jen zapíše."""
+    if not data_dir or not session:
+        return None
+    zaznam = nacti_stav_session(data_dir, session).get("hlas") or {}
+    oznameny = zaznam.get("oznameny")
+    aktualni = hlas.id if hlas else ""
+    if oznameny == aktualni:
+        return None
+    _zapis_oznameny_hlas(data_dir, session, hlas)
+    return oznameni_zmeny_hlasu(hlas) if isinstance(oznameny, str) else None
+
+
+def _reakce_uzivatele(nalada, styl, data_dir, session, prompt, ted: datetime, hlas=None) -> Optional[str]:
     """Nadávka v promptu (bez citací a kódu): do statistiky a občas reakce."""
     if not data_dir or not session or not isinstance(prompt, str) or prompt.lstrip().startswith("/"):
         return None
@@ -116,7 +162,7 @@ def _reakce_uzivatele(nalada, styl, data_dir, session, prompt, ted: datetime) ->
         _bezpecne(zapis_udalost, data_dir, "nadavky_uzivatele", ted=ted, session=session,
                   slova=slova, celkem=sum(slova.values()))
         if posledni is None or zprav - posledni >= ODSTUP_REAKCI:
-            vysledek = reakce_na_uzivatele(nalada, styl)
+            vysledek = reakce_na_uzivatele(nalada, styl, hlas)
             if vysledek:
                 posledni = zprav
     stav["uzivatel"] = {"zprav": zprav, "posledni_reakce": posledni}
@@ -138,20 +184,21 @@ def _moje(data_dir, oslavy: bool) -> list:
         return []
 
 
-def _hlasky_serie(sprostost: int, humor: int, delka: int, data_dir=None) -> list:
+def _hlasky_serie(sprostost: int, humor: int, delka: int, data_dir=None, hlas=None) -> list:
     try:
         from slovnik import vyber_pro_serii
 
-        return vyber_pro_serii(sprostost, humor, delka, vlastni=_moje(data_dir, False))
+        return vyber_pro_serii(sprostost, humor, delka, vlastni=_moje(data_dir, False),
+                               hlas=hlas.hlasky if hlas else ())
     except Exception:
         return []
 
 
-def _hlaska_oslavy(sprostost: int, humor: int, data_dir=None) -> Optional[str]:
+def _hlaska_oslavy(sprostost: int, humor: int, data_dir=None, hlas=None) -> Optional[str]:
     try:
         from slovnik import vyber_oslavu
 
-        return vyber_oslavu(sprostost, humor, vlastni=_moje(data_dir, True))
+        return vyber_oslavu(sprostost, humor, vlastni=_moje(data_dir, True), hlas=hlas.oslavy if hlas else ())
     except Exception:
         return None
 
@@ -164,18 +211,18 @@ def _bezpecne(funkce, *args, **kwargs):
         return None
 
 
-def _chyba(nalada, data_dir, session, tool, prikaz, co_selhalo) -> Optional[str]:
+def _chyba(nalada, data_dir, session, tool, prikaz, co_selhalo, hlas=None) -> Optional[str]:
     klic = (klic_prikazu(prikaz) or None) if prikaz is not None else None
     stav = nacti_stav_session(data_dir, session)
     serie = zaznamenej_chybu(Serie.z_dict(stav["serie"]), klic, time.time())
     stav["serie"] = serie.do_dict()
     uloz_stav_session(data_dir, session, stav)
     _bezpecne(zapis_udalost, data_dir, "chyba", session=session, tool=tool, klic=klic, serie=serie.delka)
-    hlasky = _hlasky_serie(nalada.sprostost, nalada.humor, serie.delka, data_dir)
-    return reakce_na_chybu(nalada, hlasky, co_selhalo, serie.delka)
+    hlasky = _hlasky_serie(nalada.sprostost, nalada.humor, serie.delka, data_dir, hlas)
+    return reakce_na_chybu(nalada, hlasky, co_selhalo, serie.delka, hlas)
 
 
-def _uspech(nalada, data_dir, session, prikaz, na_pozadi: bool) -> Optional[str]:
+def _uspech(nalada, data_dir, session, prikaz, na_pozadi: bool, hlas=None) -> Optional[str]:
     """Úspěšný Bash příkaz: když opakovaně padal, oslava.
 
     Neslaví se po příkazu na pozadí (ještě nic nedoběhlo) ani po rouře a středníku
@@ -198,7 +245,7 @@ def _uspech(nalada, data_dir, session, prikaz, na_pozadi: bool) -> Optional[str]
     if pokusu < 2:
         return None
     _bezpecne(zapis_udalost, data_dir, "oslava", session=session, klic=klic, pokusu=pokusu)
-    return oslava(nalada, _hlaska_oslavy(nalada.sprostost, nalada.humor, data_dir), pokusu)
+    return oslava(nalada, _hlaska_oslavy(nalada.sprostost, nalada.humor, data_dir, hlas), pokusu, hlas)
 
 
 def _spocitej_odpoved(data_dir, session, transcript_path, ted: datetime) -> None:
@@ -254,13 +301,15 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
     projekt_vrstva = nacti_projekt(data_dir, projekt)
     nalada, _ = spocitej(globalni, projekt_vrstva)
     ted = _ted(env)
+    hlas = None if nalada.vypnuta else _bezpecne(_hlas, globalni, projekt_vrstva, data_dir, session)
 
     if event == "SessionStart":
         uloz_oznamenou(data_dir, session, nalada)
         uklid_sessions(data_dir)
         if not nalada.vypnuta:
             _bezpecne(zapis_udalost, data_dir, "start", session=session)
-        return pravidlo_session(nalada)
+        _bezpecne(_zapis_oznameny_hlas, data_dir, session, hlas)
+        return pravidlo_session(nalada, hlas)
 
     if event == "UserPromptSubmit":
         casti = []
@@ -268,18 +317,24 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
         zmena_nalady = False
         if oznamena != nalada:
             if oznamena is not None:
-                casti.append(oznameni_zmeny(nalada))
+                casti.append(oznameni_zmeny(nalada, hlas))
                 zmena_nalady = True
             uloz_oznamenou(data_dir, session, nalada)
+        if zmena_nalady:
+            _bezpecne(_zapis_oznameny_hlas, data_dir, session, hlas)  # pravidlo už hlas nese
+        elif not nalada.vypnuta:
+            h = _bezpecne(_zmena_hlasu, data_dir, session, hlas)
+            if h:
+                casti.append(h)
         if not nalada.vypnuta:
             o = _bezpecne(_obdobi, nalada, data_dir, session, ted, zmena_nalady)
             if o:
                 casti.append(o)
             styl, _ = spocitej_reakci(globalni, projekt_vrstva)
-            r = _bezpecne(_reakce_uzivatele, nalada, styl, data_dir, session, data.get("prompt"), ted)
+            r = _bezpecne(_reakce_uzivatele, nalada, styl, data_dir, session, data.get("prompt"), ted, hlas)
             if r:
                 casti.append(r)
-        p = pripominka(nalada)
+        p = pripominka(nalada, hlas)
         if p:
             casti.append(p)
         if not nalada.vypnuta:
@@ -303,13 +358,13 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
             return None  # grep nic nenašel, diff našel rozdíl… to není chyba
         err = cela_chyba[:200]
         co_selhalo = f"Tool {tool} selhal" + (f": {err}" if err else "")
-        return _chyba(nalada, data_dir, session, tool, prikaz, co_selhalo)
+        return _chyba(nalada, data_dir, session, tool, prikaz, co_selhalo, hlas)
 
     if event == "PostToolUse" and tool == "Bash":
         if bash_selhal(data.get("tool_response")):
-            return _chyba(nalada, data_dir, session, tool, prikaz, "Ten příkaz asi selhal")
+            return _chyba(nalada, data_dir, session, tool, prikaz, "Ten příkaz asi selhal", hlas)
         d = _bezpecne(_deploy, nalada, data_dir, session, prikaz, ted)
-        o = _uspech(nalada, data_dir, session, prikaz, bool(tool_input.get("run_in_background")))
+        o = _uspech(nalada, data_dir, session, prikaz, bool(tool_input.get("run_in_background")), hlas)
         return "\n".join(x for x in (d, o) if x) or None
 
     if event == "Stop":

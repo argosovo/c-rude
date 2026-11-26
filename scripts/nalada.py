@@ -33,10 +33,12 @@ from konfigurace import (  # noqa: E402
     popisek,
     smaz_projekt,
     spocitej,
+    nacti_stav_session,
     spocitej_hlas,
     spocitej_reakci,
     uloz_oznamenou,
     uloz_projekt,
+    uloz_stav_session,
 )
 from pravidla import oznameni_zmeny, popis  # noqa: E402
 
@@ -113,6 +115,27 @@ def _zmeny(argumenty: List[str]):
     return None, f"Nerozumím argumentům: {' '.join(argumenty)}"
 
 
+def _hlas_pro_oznameni(globalni: dict, projekt_vrstva: dict, data, session):
+    """Hlas do oznámení; konkrétní hlas si session zapíše jako oznámený (jako náladu)."""
+    from hlasy import NAHODNY, ZADNY, hlas_podle_id
+
+    hodnota, _ = spocitej_hlas(globalni, projekt_vrstva)
+    if hodnota in (ZADNY, NAHODNY):
+        if hodnota == ZADNY and data and session:
+            _zapis_hlas(data, session, "")
+        return None  # náhodný hlas vylosuje a oznámí hook při další zprávě
+    hlas = hlas_podle_id(hodnota)
+    if hlas and data and session:
+        _zapis_hlas(data, session, hlas.id)
+    return hlas
+
+
+def _zapis_hlas(data, session, id_: str) -> None:
+    stav = nacti_stav_session(data, session)
+    stav["hlas"] = {**(stav.get("hlas") or {}), "oznameny": id_}
+    uloz_stav_session(data, session, stav)
+
+
 def main(argv: List[str]) -> int:
     parser = argparse.ArgumentParser(description="Nálada pluginu c-rude pro aktuální projekt.")
     parser.add_argument("--data")
@@ -144,10 +167,12 @@ def main(argv: List[str]) -> int:
         uloz_projekt(data, projekt, zmeny)
         print(f"Hotovo: nastavení projektu {os.path.realpath(projekt)} uloženo.")
 
-    n, _ = spocitej(globalni, nacti_projekt(data, projekt))
+    projekt_vrstva = nacti_projekt(data, projekt)
+    n, _ = spocitej(globalni, projekt_vrstva)
     uloz_oznamenou(data, session, n)
+    hlas = _hlas_pro_oznameni(globalni, projekt_vrstva, data, session)
     print(f"Platí: {popis(n)}\n")
-    print(oznameni_zmeny(n))
+    print(oznameni_zmeny(n, hlas))
     return 0
 
 

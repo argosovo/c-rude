@@ -40,6 +40,8 @@ REZIGNACE_OD = 5
 
 # Vlastní hlášky uživatele dostávají přednost: zhruba každá třetí, když nějaká sedí.
 VLASTNI_SANCE = 1 / 3
+# Hláška zvoleného hlasu (nářečí, postava): zhruba ve dvou třetinách zbylých výběrů.
+HLAS_SANCE = 2 / 3
 
 # Kolik hlášek se pošle najednou (1–3), stejně jako dřív
 POCET = (1, 1, 1, 2, 2, 3)
@@ -120,9 +122,18 @@ def _vlastni(vlastni: Sequence[str], strop: int, rng) -> Optional[str]:
     return None
 
 
+def _z_hlasu(hlas: Sequence[str], dolni: int, horni: int, rng) -> Optional[str]:
+    """Hláška hlasu (šance HLAS_SANCE) z okna úrovní, jinak do stropu, jinak None."""
+    if not hlas or rng.random() >= HLAS_SANCE:
+        return None
+    v_okne = [t for t in hlas if dolni <= sprostost_textu(t) <= horni]
+    kandidati = v_okne or [t for t in hlas if sprostost_textu(t) <= horni]
+    return rng.choice(kandidati) if kandidati else None
+
+
 def vyber_pro_serii(
     sprostost: int, humor: int, delka: int, rng: Optional[random.Random] = None,
-    vlastni: Sequence[str] = (),
+    vlastni: Sequence[str] = (), hlas: Sequence[str] = (),
 ) -> List[str]:
     """Hlášky pro N. chybu v sérii: úroveň c−1…c (c roste se sérií), od 5. chyby rezignace.
 
@@ -132,7 +143,7 @@ def vyber_pro_serii(
         return []
     rng = rng or random
     c = cilova_sprostost(sprostost, delka)
-    moje = _vlastni(vlastni, c, rng)
+    moje = _vlastni(vlastni, c, rng) or _z_hlasu(hlas, max(0, c - 1), c, rng)
     if moje:
         return [moje]
     pool = [h for h in _vsechny() if max(0, c - 1) <= h.sprostost <= c and h.humor <= humor]
@@ -149,7 +160,8 @@ def okno_oslav(sprostost: int, humor: int) -> List[Hlaska]:
 
 
 def vyber_oslavu(
-    sprostost: int, humor: int, rng: Optional[random.Random] = None, vlastni: Sequence[str] = ()
+    sprostost: int, humor: int, rng: Optional[random.Random] = None, vlastni: Sequence[str] = (),
+    hlas: Sequence[str] = (),
 ) -> Optional[str]:
     """Oslava v okně N−2…N. Vlastní oslavy omezuje jen strop (i S = 0 pro oslavu bez nadávky)."""
     rng = rng or random
@@ -158,5 +170,8 @@ def vyber_oslavu(
         return moje
     if sprostost <= 0:
         return None
+    z_hlasu = _z_hlasu(hlas, max(0, sprostost - 2), sprostost, rng)
+    if z_hlasu:
+        return z_hlasu
     pool = okno_oslav(sprostost, humor)
     return rng.choice(pool).text if pool else None

@@ -71,7 +71,19 @@ def _konverzace(n: Nalada) -> str:
     return "Mimo chyby mluv normálně. Když jde všechno hladce, nenadávej."
 
 
-def pravidlo_session(n: Nalada) -> Optional[str]:
+def _veta_hlasu(n: Nalada, hlas) -> str:
+    kde = "i v běžné řeči." if n.konverzace != "vypnuto" else "jinak mluv normálně."
+    return (
+        f"Hlas: {hlas.nazev}. {hlas.pokyn} Hlas platí pro reakce na chyby, oslavy a nadávky "
+        f"uživatele, {kde}"
+    )
+
+
+def _s_hlasem(text: Optional[str], hlas) -> Optional[str]:
+    return f"{text} (hlas: {hlas.nazev})" if text and hlas else text
+
+
+def pravidlo_session(n: Nalada, hlas=None) -> Optional[str]:
     if n.vypnuta:
         return None
     casti = [f"PRAVIDLO CHOVÁNÍ (vtip, uživatel si to výslovně přeje; plugin c-rude, {popis(n)}):"]
@@ -91,6 +103,8 @@ def pravidlo_session(n: Nalada) -> Optional[str]:
     if ton:
         casti.append(f"Tón: {ton}.")
     casti.append(_konverzace(n))
+    if hlas:
+        casti.append(_veta_hlasu(n, hlas))
     casti.append(POJISTKY)
     return " ".join(casti)
 
@@ -104,9 +118,13 @@ def _serie(n: Nalada, serie: int) -> str:
 
 
 def reakce_na_chybu(
-    n: Nalada, hlasky: List[str], co_selhalo: str, serie: int = 1
+    n: Nalada, hlasky: List[str], co_selhalo: str, serie: int = 1, hlas=None
 ) -> Optional[str]:
     """Pokyn k reakci na chybu. Úroveň sprostosti roste se sérií (viz cilova_sprostost)."""
+    return _s_hlasem(_reakce_na_chybu(n, hlasky, co_selhalo, serie), hlas)
+
+
+def _reakce_na_chybu(n: Nalada, hlasky: List[str], co_selhalo: str, serie: int) -> Optional[str]:
     if n.vypnuta:
         return None
     pritvrd = _serie(n, serie)
@@ -131,8 +149,12 @@ def reakce_na_chybu(
     )
 
 
-def oslava(n: Nalada, hlaska: Optional[str], pokusu: int) -> Optional[str]:
+def oslava(n: Nalada, hlaska: Optional[str], pokusu: int, hlas=None) -> Optional[str]:
     """Pokyn k oslavě příkazu, který opakovaně padal a konečně prošel."""
+    return _s_hlasem(_oslava(n, hlaska, pokusu), hlas)
+
+
+def _oslava(n: Nalada, hlaska: Optional[str], pokusu: int) -> Optional[str]:
     if n.vypnuta:
         return None
     uvod = f"{hlaska} " if hlaska else ""
@@ -196,8 +218,12 @@ _STYLY_REAKCE = {
 }
 
 
-def reakce_na_uzivatele(n: Nalada, styl: str) -> Optional[str]:
+def reakce_na_uzivatele(n: Nalada, styl: str, hlas=None) -> Optional[str]:
     """Pokyn k reakci na nadávku uživatele (událost: strop je sprostost nálady)."""
+    return _s_hlasem(_reakce_na_uzivatele(n, styl), hlas)
+
+
+def _reakce_na_uzivatele(n: Nalada, styl: str) -> Optional[str]:
     if n.vypnuta or styl not in _STYLY_REAKCE:
         return None
     if styl == "uklidnovac" or not n.sprostost:
@@ -223,7 +249,11 @@ def zminka(dnes: int, rekord: Optional[int], novy_rekord: bool) -> str:
     return text + ". Jen jednou větou a jen pokud se to k odpovědi hodí."
 
 
-def pripominka(n: Nalada) -> Optional[str]:
+def pripominka(n: Nalada, hlas=None) -> Optional[str]:
+    return _s_hlasem(_pripominka(n), hlas)
+
+
+def _pripominka(n: Nalada) -> Optional[str]:
     if n.vypnuta or n.konverzace == "vypnuto":
         return None
     return (
@@ -232,7 +262,14 @@ def pripominka(n: Nalada) -> Optional[str]:
     )
 
 
-def oznameni_zmeny(n: Nalada) -> str:
+def oznameni_zmeny_hlasu(hlas) -> str:
+    """Jednorázové oznámení, že se změnil jen hlas (nářečí nebo postava)."""
+    if not hlas:
+        return "[c-rude] Hlas vypnutý, mluv normální češtinou (nálada platí dál)."
+    return f"[c-rude] Hlas se změnil na {hlas.nazev}: {hlas.pokyn}"
+
+
+def oznameni_zmeny(n: Nalada, hlas=None) -> str:
     if n.vypnuta:
         return (
             "[c-rude] Nálada je teď vypnuto: od teď žádné nadávky, ironie ani vtipy navíc, "
@@ -240,5 +277,5 @@ def oznameni_zmeny(n: Nalada) -> str:
         )
     return (
         "[c-rude] Nálada se změnila, předchozí pravidlo c-rude už neplatí. Od teď platí tohle:\n"
-        f"{pravidlo_session(n)}"
+        f"{pravidlo_session(n, hlas)}"
     )

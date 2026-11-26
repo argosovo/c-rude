@@ -315,6 +315,58 @@ class ReakceNaUzivatele(unittest.TestCase):
         self.assertEqual(self.druhy(), [])
 
 
+class Hlasy(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.d = self._tmp.name
+        self.env = {"CLAUDE_PLUGIN_DATA": self.d, "CLAUDE_PROJECT_DIR": "/p"}
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def hook(self, event, data, env=None):
+        return run_hook(event, data, {**self.env, **(env or {})})
+
+    def prompt(self, s="s1", env=None):
+        return self.hook("UserPromptSubmit", {"session_id": s}, env)
+
+    def test_hlas_v_pravidle_a_reakci(self):
+        self.assertIn("Hlas: Ostrava", ctx_of(self.hook("SessionStart", {"session_id": "s1"}, OPT(hlas="ostrava"))))
+        self.assertIn("(hlas: Ostrava)", ctx_of(self.hook("PostToolUseFailure", BASH("pytest"), OPT(hlas="ostrava"))))
+
+    def test_zmena_hlasu_se_oznami_jednou(self):
+        self.hook("SessionStart", {"session_id": "s2"})
+        self.assertIn("Hlas se změnil na Ostrava", ctx_of(self.prompt("s2", OPT(hlas="ostrava"))))
+        self.assertIsNone(self.prompt("s2", OPT(hlas="ostrava")))
+        self.assertIn("Hlas vypnutý", ctx_of(self.prompt("s2")))
+
+    def test_hlas_z_prikazu_uz_oznameny(self):
+        self.hook("SessionStart", {"session_id": "s3"})
+        skript = os.path.join(os.path.dirname(SCRIPT), "nalada.py")
+        subprocess.run([sys.executable, skript, "--data", self.d, "--projekt", "/p", "--session", "s3", "hlas=ostrava"],
+                       capture_output=True, text=True, check=True, env=_cisty_env(None))
+        self.assertIsNone(self.prompt("s3"))
+
+    def test_nahodny_drzi_celou_session(self):
+        self.hook("SessionStart", {"session_id": "s4"}, OPT(hlas="nahodny"))
+        nazvy = set()
+        for i in range(5):
+            ctx = ctx_of(self.hook("PostToolUseFailure", BASH(f"cmd{i}", s="s4"), OPT(hlas="nahodny")))
+            nazvy.add(ctx.rsplit("(hlas: ", 1)[1].split(")")[0])
+        self.assertEqual(len(nazvy), 1)
+        ctx = ctx_of(self.hook("SessionStart", {"session_id": "s4", "source": "compact"}, OPT(hlas="nahodny")))
+        self.assertIn(f"Hlas: {nazvy.pop()}", ctx)
+
+    def test_nahodny_bez_dat(self):
+        ctx = ctx_of(run_hook("SessionStart", {"session_id": "s5"}, OPT(hlas="nahodny")))
+        self.assertIn("Hlas:", ctx)
+
+    def test_slusny_s_ostravou_nenadava_sproste(self):
+        for i in range(30):
+            ctx = ctx_of(self.hook("PostToolUseFailure", BASH("pytest", s=f"x{i}"), OPT(nalada="slusny", hlas="ostrava")))
+            self.assertLessEqual(sprostost_textu(ctx), 1, ctx)
+
+
 class Odolnost(unittest.TestCase):
     """Hook nesmí spadnout, ani když chybí nebo nejdou zapsat data pluginu."""
 
@@ -342,6 +394,7 @@ class RozbityslovnikNespadne(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             kopie = os.path.join(d, "scripts")
             shutil.copytree(os.path.join(os.path.dirname(SCRIPT)), kopie)
+            shutil.copytree(os.path.join(os.path.dirname(SCRIPT), "..", "hlasy"), os.path.join(d, "hlasy"))
             with open(os.path.join(kopie, "nadavky.py"), "a", encoding="utf-8") as f:
                 f.write('\n"Kurva, zapomněl jsem čárku" "a uvozovku\n')
             skript = os.path.join(kopie, "nadavej.py")
@@ -353,7 +406,7 @@ class RozbityslovnikNespadne(unittest.TestCase):
                 with self.subTest(event):
                     proc = subprocess.run(
                         [sys.executable, skript, event], input=json.dumps(data),
-                        capture_output=True, text=True, env=_cisty_env(None),
+                        capture_output=True, text=True, env=_cisty_env(OPT(hlas="ostrava")),
                     )
                     self.assertEqual(proc.returncode, 0, proc.stderr)
                     if event == "SessionStart":

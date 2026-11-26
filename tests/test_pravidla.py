@@ -14,6 +14,7 @@ from pravidla import (  # noqa: E402
     poznamka_obdobi,
     oslava,
     oznameni_zmeny,
+    oznameni_zmeny_hlasu,
     popis,
     pravidlo_session,
     pripominka,
@@ -21,6 +22,7 @@ from pravidla import (  # noqa: E402
     reakce_na_uzivatele,
     zminka,
 )
+from hlasy import hlas_podle_id  # noqa: E402
 from slovnik import sprostost_textu  # noqa: E402
 
 P = PROFILY
@@ -181,6 +183,27 @@ class ReakceNaUzivatele(unittest.TestCase):
     def test_vypnuto(self):
         self.assertIsNone(reakce_na_uzivatele(P["hospoda"], "vypnuto"))
         self.assertIsNone(reakce_na_uzivatele(P["vypnuto"], "partak"))
+
+
+class Hlas(unittest.TestCase):
+    O = hlas_podle_id("ostrava")
+
+    def test_pravidlo_s_hlasem(self):
+        self.assertIn("Hlas: Ostrava", pravidlo_session(P["klasika"], self.O))
+        self.assertIn("jinak mluv normálně", pravidlo_session(P["klasika"], self.O))
+        self.assertIn("i v běžné řeči", pravidlo_session(P["hospoda"], self.O))
+        self.assertNotIn("Hlas:", pravidlo_session(P["klasika"]))
+
+    def test_reakce_s_hlasem(self):
+        self.assertIn("(hlas: Ostrava)", reakce_na_chybu(P["klasika"], ["Pyčo!"], "Tool Bash selhal", 1, self.O))
+        self.assertIn("(hlas: Ostrava)", oslava(P["klasika"], "Fajne!", 2, self.O))
+        self.assertIn("(hlas: Ostrava)", reakce_na_uzivatele(P["hospoda"], "partak", self.O))
+        self.assertIn("(hlas: Ostrava)", pripominka(P["hospoda"], self.O))
+
+    def test_oznameni_zmeny_hlasu(self):
+        self.assertIn("Hlas vypnutý", oznameni_zmeny_hlasu(None))
+        self.assertIn("Hlas se změnil na Ostrava", oznameni_zmeny_hlasu(self.O))
+        self.assertIn("Hlas: Ostrava", oznameni_zmeny(P["hospoda"], self.O))
 
 
 class Zminka(unittest.TestCase):

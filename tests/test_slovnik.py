@@ -161,6 +161,27 @@ class VlastniHlasky(unittest.TestCase):
         self.assertNotIn("Kurva, ha!", {vyber_oslavu(1, 1, rng, vlastni=["Kurva, ha!"]) for _ in range(50)})
 
 
+class VyberHlasu(unittest.TestCase):
+    def test_zhruba_dve_tretiny_z_hlasu(self):
+        rng = random.Random(9)
+        hlas = ["Šak to je hovno, synku.", "Kurva, šak to nejede."]
+        v = [vyber_pro_serii(4, 3, 1, rng, hlas=hlas) for _ in range(300)]   # c = 2
+        self.assertTrue(160 <= sum(x == ["Šak to je hovno, synku."] for x in v) <= 240)
+
+    def test_strop_drzi(self):
+        rng = random.Random(10)
+        self.assertNotIn(["Pyčo, ne."], [vyber_pro_serii(1, 1, 1, rng, hlas=["Pyčo, ne."]) for _ in range(100)])
+
+    def test_oslava_z_hlasu(self):
+        rng = random.Random(11)
+        self.assertIn("Fajne!", {vyber_oslavu(2, 2, rng, hlas=["Fajne!"]) for _ in range(30)})
+
+    def test_hlas_pred_rezignaci(self):
+        rng = random.Random(12)
+        v = [vyber_pro_serii(3, 3, 6, rng, hlas=["Kurva, šak to nejede."]) for _ in range(60)]
+        self.assertIn(["Kurva, šak to nejede."], v)
+
+
 class Oslavy(unittest.TestCase):
     def test_kazda_nalada_ma_aspon_10_oslav(self):
         for nazev, n in PROFILY.items():
