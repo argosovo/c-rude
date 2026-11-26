@@ -105,6 +105,35 @@ claude plugin install c-rude@c-rude --scope user --config "nalada=slusny – sak
 jestli platí nálada, kterou chceš (kdyby Claude Code starou hodnotu zahodil,
 platila by výchozí `klasika`).
 
+### Panel s metry: `/nadavky`
+
+Celé nastavení v jednom panelu přímo v Claude Code, ovládané šipkami i myší:
+
+```text
+ c-rude · nastavení • neuloženo            ukládám: ‹ tenhle projekt ›
+ › Nálada     ‹ hospoda ›             sprostě i v řeči
+   Sprostost  ███████████████░░░░░ 3  sprostá (kurva)
+   Ironie     █████████████░░░░░░░ 2  sarkastická
+   Humor      ████████████████████ 3  absurdní přirovnání
+   Konverzace ‹ naplno ›              i nadávky
+   Reakce     ‹ podle-situace ›       kajícník nebo parťák
+ Ukázka: „Kurva, to je jak tunel Blanka: dražší a delší, než jsem myslel.“
+ [Uložit]  [Zpět na výchozí]  [Zavřít]
+```
+
+- **Klikni do panelu**, pak ↑↓ vybírá řádek a ←→ mění hodnotu (Claude Code
+  pouští šipky do panelu až po kliknutí). Klik do metru nastaví úroveň podle místa,
+  klik na ‹ › přepne volbu.
+- `*` u řádku znamená, že se liší od nálady. Ukázka se při každé změně přelosuje.
+- **u** uloží, **z** vrátí projekt na výchozí, **q** zavře, **c** přepne, kam se
+  ukládá: „všude“ (nastavení pluginu, jako v `/plugin configure`) nebo „tenhle
+  projekt“ (jako `/c-rude:nalada`). Přepnutí cíle panel znovu načte a neuložené
+  změny zahodí.
+- Session se o změně dozví při další zprávě.
+- Panel je „mod“ (TypeScript běžící uvnitř Claude Code), ověřený na Claude Code
+  2.1.332. Kde mody nejsou, panel chybí, ale nadávání (Python hooky) jede dál.
+  Při vývoji přes `--plugin-dir` jde ukládat jen „všude“.
+
 ### Rychlé přepnutí pro projekt
 
 ```text
@@ -249,7 +278,9 @@ claude plugin update c-rude@c-rude
 Testy:
 
 ```bash
-python3 -m unittest discover -s tests -v
+python3 -m unittest discover -s tests -v   # Python hooky a skripty
+claude plugin test .                        # panel /nadavky (mod v TypeScriptu)
+claude plugin validate .
 ```
 
 Test skriptu bez Claude:
