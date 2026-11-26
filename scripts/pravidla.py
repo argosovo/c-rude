@@ -6,6 +6,7 @@ from typing import List, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from konfigurace import Nalada  # noqa: E402
+from pribeh import cilova_sprostost  # noqa: E402
 
 POPIS_SPROSTOSTI = {
     1: "jen slušné ulevení jako „Sakra!“, „Krucinál!“, „Do háje!“ – nic sprostšího",
@@ -93,27 +94,65 @@ def pravidlo_session(n: Nalada) -> Optional[str]:
     return " ".join(casti)
 
 
-def reakce_na_chybu(n: Nalada, hlasky: List[str], co_selhalo: str) -> Optional[str]:
+def _serie(n: Nalada, serie: int) -> str:
+    if serie < 2:
+        return ""
+    if n.sprostost:
+        return f" Tohle je už {serie}. chyba za sebou – klidně přitvrď, ale pořád v mezích nálady."
+    return f" Tohle je už {serie}. chyba za sebou – ironie může přitvrdit."
+
+
+def reakce_na_chybu(
+    n: Nalada, hlasky: List[str], co_selhalo: str, serie: int = 1
+) -> Optional[str]:
+    """Pokyn k reakci na chybu. Úroveň sprostosti roste se sérií (viz cilova_sprostost)."""
     if n.vypnuta:
         return None
-    if n.sprostost and hlasky:
-        omezeni = "" if n.sprostost == 4 else f"; {POPIS_SPROSTOSTI[n.sprostost]}"
-        return (
-            f"{' '.join(hlasky)} {co_selhalo}. Zareaguj na to touhle nadávkou (nebo podobnou "
-            f"českou{omezeni}), pak chybu oprav. ({popis(n)})"
-        )
+    pritvrd = _serie(n, serie)
     if n.sprostost:
+        c = cilova_sprostost(n.sprostost, serie)
+        if hlasky:
+            omezeni = "" if c == 4 else f"; {POPIS_SPROSTOSTI[c]}"
+            return (
+                f"{' '.join(hlasky)} {co_selhalo}. Zareaguj na to touhle nadávkou (nebo podobnou "
+                f"českou{omezeni}), pak chybu oprav.{pritvrd} ({popis(n)})"
+            )
         return (
             f"{co_selhalo}. Zareaguj na to spontánní českou nadávkou "
-            f"({POPIS_SPROSTOSTI[n.sprostost]}), pak chybu oprav. ({popis(n)})"
+            f"({POPIS_SPROSTOSTI[c]}), pak chybu oprav.{pritvrd} ({popis(n)})"
         )
     druh = " a ".join(
         slovo for slovo, zapnuto in (("ironickou", n.ironie), ("vtipnou", n.humor)) if zapnuto
     )
     return (
-        f"{co_selhalo}. Zareaguj na to krátkou {druh} poznámkou bez nadávek, pak chybu oprav. "
-        f"({popis(n)})"
+        f"{co_selhalo}. Zareaguj na to krátkou {druh} poznámkou bez nadávek, pak chybu oprav."
+        f"{pritvrd} ({popis(n)})"
     )
+
+
+def oslava(n: Nalada, hlaska: Optional[str], pokusu: int) -> Optional[str]:
+    """Pokyn k oslavě příkazu, který opakovaně padal a konečně prošel."""
+    if n.vypnuta:
+        return None
+    uvod = f"{hlaska} " if hlaska else ""
+    if n.sprostost:
+        styl = "v mezích nálady"
+    else:
+        styl = "bez nadávek" + (", klidně ironicky" if n.ironie else "")
+    return (
+        f"{uvod}Konečně to prošlo, po {pokusu} pokusech. Krátce to oslav jednou větou "
+        f"{styl}, pak pokračuj v práci. ({popis(n)})"
+    )
+
+
+def zminka(dnes: int, rekord: Optional[int], novy_rekord: bool) -> str:
+    """Jednorázová zmínka o dnešním počtu nadávek (milník nebo rekord)."""
+    text = f"[c-rude] Mimochodem, můžeš to krátce a vtipně zmínit: dnes je to už {dnes}. nadávka"
+    if novy_rekord and rekord is not None:
+        text += f" – nový denní rekord (dosavadní byl {rekord})"
+    elif rekord:
+        text += f", rekord je {rekord}"
+    return text + ". Jen jednou větou a jen pokud se to k odpovědi hodí."
 
 
 def pripominka(n: Nalada) -> Optional[str]:

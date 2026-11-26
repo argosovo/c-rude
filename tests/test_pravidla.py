@@ -9,12 +9,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from konfigurace import PROFILY, Nalada  # noqa: E402
 from pravidla import (  # noqa: E402
     POJISTKY,
+    oslava,
     oznameni_zmeny,
     popis,
     pravidlo_session,
     pripominka,
     reakce_na_chybu,
+    zminka,
 )
+from slovnik import sprostost_textu  # noqa: E402
 
 P = PROFILY
 
@@ -102,6 +105,49 @@ class OznameniZmeny(unittest.TestCase):
 
     def test_nova_nalada_obsahuje_pravidlo(self):
         self.assertIn(pravidlo_session(P["hospoda"]), oznameni_zmeny(P["hospoda"]))
+
+
+class Serie(unittest.TestCase):
+    def test_prvni_chyba_mirne(self):
+        r = reakce_na_chybu(P["hospoda"], ["Sakra."], "Tool Bash selhal", serie=1)
+        self.assertLessEqual(sprostost_textu(r), 1, r)
+        self.assertNotIn("za sebou", r)
+
+    def test_treti_chyba_na_strop(self):
+        r = reakce_na_chybu(P["hospoda"], ["Kurva!"], "Tool Bash selhal", serie=3)
+        self.assertIn("už 3. chyba za sebou", r)
+        self.assertIn("Kurva", r)
+
+    def test_bez_sprostosti_pritvrdi_ironie(self):
+        r = reakce_na_chybu(Nalada("x", 0, 2, 0, "vypnuto"), [], "Tool Bash selhal", serie=2)
+        self.assertIn("ironie může přitvrdit", r)
+
+
+class Oslava(unittest.TestCase):
+    def test_s_hlaskou(self):
+        r = oslava(P["hospoda"], "No konečně, do prdele!", 3)
+        self.assertTrue(r.startswith("No konečně, do prdele!"))
+        self.assertIn("po 3 pokusech", r)
+        self.assertIn(popis(P["hospoda"]), r)
+
+    def test_bez_sprostosti(self):
+        self.assertIn("bez nadávek", oslava(Nalada("x", 0, 2, 1, "vypnuto"), None, 2))
+
+    def test_vypnuto(self):
+        self.assertIsNone(oslava(P["vypnuto"], "x", 2))
+
+
+class Zminka(unittest.TestCase):
+    def test_milnik_s_rekordem(self):
+        r = zminka(10, 23, False)
+        self.assertIn("10. nadávka", r)
+        self.assertIn("rekord je 23", r)
+
+    def test_novy_rekord(self):
+        self.assertIn("nový denní rekord", zminka(24, 23, True))
+
+    def test_bez_rekordu(self):
+        self.assertNotIn("rekord", zminka(10, None, False))
 
 
 if __name__ == "__main__":
