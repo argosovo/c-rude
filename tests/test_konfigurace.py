@@ -14,12 +14,14 @@ from konfigurace import (  # noqa: E402
     globalni_z_env,
     nacti_oznamenou,
     nacti_projekt,
+    nacti_stav_session,
     normalizuj_hodnotu,
     smaz_projekt,
     spocitej,
     uklid_sessions,
     uloz_oznamenou,
     uloz_projekt,
+    uloz_stav_session,
 )
 
 K = PROFILY["klasika"]
@@ -210,6 +212,35 @@ class Sessions(unittest.TestCase):
         os.utime(stara, (pred_8_dny, pred_8_dny))
         uklid_sessions(self.d, max_dni=7)
         self.assertEqual(os.listdir(os.path.join(self.d, "sessions")), ["cerstva.json"])
+
+
+class StavSession(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.d = self._tmp.name
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_stary_plochy_format(self):
+        import json
+        from dataclasses import asdict
+
+        os.makedirs(os.path.join(self.d, "sessions"))
+        with open(os.path.join(self.d, "sessions", "old.json"), "w") as f:
+            json.dump(asdict(K), f)
+        self.assertEqual(nacti_oznamenou(self.d, "old"), K)
+        self.assertEqual(nacti_stav_session(self.d, "old")["serie"], None)
+
+    def test_oznamena_zachova_serii(self):
+        uloz_stav_session(self.d, "s", {"nalada": None, "serie": {"delka": 2}})
+        uloz_oznamenou(self.d, "s", K)
+        self.assertEqual(nacti_stav_session(self.d, "s")["serie"], {"delka": 2})
+        self.assertEqual(nacti_oznamenou(self.d, "s"), K)
+
+    def test_bez_dat(self):
+        self.assertEqual(nacti_stav_session(None, "s"), {"nalada": None, "serie": None})
+        uloz_stav_session(None, "s", {"nalada": None, "serie": None})
 
 
 if __name__ == "__main__":

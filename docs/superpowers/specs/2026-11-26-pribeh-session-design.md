@@ -73,6 +73,11 @@ označí za selhání.
   selhal **aspoň 2×**, přijde oslava. Série se vynuluje a klíč se zapomene. Když
   selhal jen 1×, série se vynuluje tiše, bez oslavy.
 - Úspěšné příkazy s jiným klíčem nic nedělají.
+- **Roura a středník se za úspěch nepočítají.** Když příkaz (po odstranění
+  prefixů) obsahuje `|`, `||` nebo `;`, jeho exit kód o výsledku nic neříká
+  (`pytest 2>&1 | tail` skončí 0, i když testy padají). Po takovém příkazu oslava
+  ani reset série nenastane. `&&` vadí méně, protože selhání propustí dál, takže
+  se počítá. Je lepší občas oslavu vynechat než slavit vedle padajících testů.
 - Oslava = hláška ze skupin oslav + pokyn „konečně to prošlo po N pokusech, krátce
   to oslav, pak pokračuj“. Hláška respektuje náladu (stejné okno jako běžný výběr
   N−2…N, humor nanejvýš nastavený). Při `vypnuto` nic.
@@ -127,9 +132,14 @@ Celkem   312 nadávek od 26. 11. · nejsprostší den: út 2. 12. (31)
 
 ### Zmínky Clauda
 
-- Stop hook po zápisu `nadavky` zkontroluje dnešní součet. Když právě překročil
-  milník (10, 25, 50, 100, pak každých 100) nebo překonal dosavadní denní rekord
-  (z minulých dní), uloží jednorázovou zmínku do `${DATA}/zminka.json`.
+- Denní součty nadávek drží malý soubor `statistika/denni.json`
+  (`{"2026-11-26": 12, …}`). Stop hook ho po každém zápisu `nadavky` aktualizuje
+  (atomicky). Když dvě okna zapíšou zároveň, může se vzácně ztratit jeden
+  přírůstek. Pro zmínky to nevadí, `/c-rude:skore` počítá z deníku.
+- Stop hook po aktualizaci zkontroluje dnešní součet. Když právě překročil milník
+  (10, 25, 50, 100, pak každých 100) nebo překonal rekord (maximum z minulých dní
+  v `denni.json`), uloží jednorázovou zmínku do `${DATA}/zminka.json`. Když žádný
+  minulý den nemá nadávky (první den), rekord se nehlásí.
 - Nejbližší `UserPromptSubmit` (v kterékoliv session) zmínku jednou přidá do
   kontextu („Mimochodem, můžeš zmínit: dnes je to už 10. nadávka, rekord je 23.“)
   a smaže ji. Při `vypnuto` se zmínky neposílají a ani nevznikají.
@@ -140,8 +150,11 @@ Celkem   312 nadávek od 26. 11. · nejsprostší den: út 2. 12. (31)
 - Stav série a selhaných klíčů se přidá do existujícího souboru session
   (`sessions/<id>.json`), vedle oznámené nálady. Formát souboru je na staviteli;
   stará data jen s náladou se musí dát přečíst.
-- Hooky čtou jen dnešní řádky aktuálního měsíce (pro součet a rekord).
-  `/c-rude:skore` čte všechno, ale je ruční.
+- Hooky deník jen připisují a nikdy ho nečtou. Součty a rekord berou z
+  `denni.json`. `/c-rude:skore` čte celý deník, ale spouští se ručně.
+  `/c-rude:skore smaz` maže deník, `denni.json` i `zminka.json`.
+- **Při `vypnuto`** (platná nálada) hooky do statistiky nic nezapisují a série se
+  nesleduje. Statistika měří jen dobu, kdy plugin opravdu běží.
 - Hooky dál nikdy nespadnou: chyba v statistice nesmí shodit reakci na chybu.
 
 ## Přístupy (zvažované)
@@ -161,6 +174,15 @@ Celkem   312 nadávek od 26. 11. · nejsprostší den: út 2. 12. (31)
 - Statistika jen pro uživatele, nic se nesdílí.
 - Návrh chování (průběh série, oslava jen u Bash, výstup `/c-rude:skore`, zmínky
   jen u milníků a rekordů) uživatel schválil.
+
+## Volby po kontrole návrhu (Claude)
+
+- Roura a středník: po takovém příkazu se neslaví ani nenuluje série (viz Oslava).
+  Cena: některé oslavy se vynechají.
+- Rekord a milníky z `denni.json` místo čtení starých měsíců. Cena: vzácně
+  nepřesný denní součet při souběhu oken. Výpis skóre to neovlivní.
+- Při `vypnuto` se nic nezapisuje. Cena: statistika nepokrývá čas s vypnutým
+  pluginem.
 
 ## Nechává se na staviteli
 

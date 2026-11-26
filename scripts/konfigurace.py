@@ -7,7 +7,7 @@ z nižších vrstev, osa přepíše jen sebe.
 
 Úložiště (`CLAUDE_PLUGIN_DATA`, nikdy repo projektu):
   projekty.json        {"<realpath projektu>": {"nalada": "...", "<osa>": "..."}}
-  sessions/<id>.json   nálada naposledy oznámená dané session
+  sessions/<id>.json   {"nalada": naposledy oznámená nálada, "serie": série chyb}
 """
 import json
 import os
@@ -192,10 +192,38 @@ def _soubor_session(data_dir: str, session_id: str) -> str:
     return os.path.join(data_dir, SLOZKA_SESSIONS, f"{bezpecne}.json")
 
 
-def nacti_oznamenou(data_dir: Optional[str], session_id: str) -> Optional[Nalada]:
+def nacti_stav_session(data_dir: Optional[str], session_id: str) -> dict:
+    """Stav session: {"nalada": dict|None, "serie": dict|None}.
+
+    Starý formát (plochý slovník s náladou) se přečte jako {"nalada": …}.
+    """
+    stav = {"nalada": None, "serie": None}
     if not data_dir or not session_id:
-        return None
+        return stav
     data = _nacti_json(_soubor_session(data_dir, session_id))
+    if not isinstance(data, dict):
+        return stav
+    if "sprostost" in data:  # starý plochý formát
+        stav["nalada"] = data
+        return stav
+    for klic in stav:
+        if isinstance(data.get(klic), dict):
+            stav[klic] = data[klic]
+    return stav
+
+
+def uloz_stav_session(data_dir: Optional[str], session_id: str, stav: dict) -> None:
+    """Uloží stav session. Bez dat nebo při chybě zápisu neudělá nic."""
+    if not data_dir or not session_id:
+        return
+    try:
+        _zapis_json(_soubor_session(data_dir, session_id), stav)
+    except OSError:
+        pass
+
+
+def nacti_oznamenou(data_dir: Optional[str], session_id: str) -> Optional[Nalada]:
+    data = nacti_stav_session(data_dir, session_id)["nalada"]
     if not isinstance(data, dict):
         return None
     try:
@@ -209,13 +237,12 @@ def nacti_oznamenou(data_dir: Optional[str], session_id: str) -> Optional[Nalada
 
 
 def uloz_oznamenou(data_dir: Optional[str], session_id: str, nalada: Nalada) -> None:
-    """Zapamatuje si, co session ví. Bez dat nebo při chybě zápisu neudělá nic."""
+    """Zapamatuje si, co session ví (série v témže souboru zůstane)."""
     if not data_dir or not session_id:
         return
-    try:
-        _zapis_json(_soubor_session(data_dir, session_id), asdict(nalada))
-    except OSError:
-        pass
+    stav = nacti_stav_session(data_dir, session_id)
+    stav["nalada"] = asdict(nalada)
+    uloz_stav_session(data_dir, session_id, stav)
 
 
 def uklid_sessions(data_dir: Optional[str], max_dni: int = 7) -> None:
