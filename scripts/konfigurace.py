@@ -193,11 +193,11 @@ def _soubor_session(data_dir: str, session_id: str) -> str:
 
 
 def nacti_stav_session(data_dir: Optional[str], session_id: str) -> dict:
-    """Stav session: {"nalada": dict|None, "serie": dict|None}.
+    """Stav session: {"nalada": dict|None, "serie": dict|None, "stop": dict|None}.
 
     Starý formát (plochý slovník s náladou) se přečte jako {"nalada": …}.
     """
-    stav = {"nalada": None, "serie": None}
+    stav = {"nalada": None, "serie": None, "stop": None}
     if not data_dir or not session_id:
         return stav
     data = _nacti_json(_soubor_session(data_dir, session_id))

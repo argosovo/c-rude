@@ -239,7 +239,7 @@ class StavSession(unittest.TestCase):
         self.assertEqual(nacti_oznamenou(self.d, "s"), K)
 
     def test_bez_dat(self):
-        self.assertEqual(nacti_stav_session(None, "s"), {"nalada": None, "serie": None})
+        self.assertEqual(nacti_stav_session(None, "s"), {"nalada": None, "serie": None, "stop": None})
         uloz_stav_session(None, "s", {"nalada": None, "serie": None})
 
 

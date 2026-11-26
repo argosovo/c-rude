@@ -344,6 +344,47 @@ class PribehSession(unittest.TestCase):
         self.assertIn("11. nadávka", ctx_of(self.hook("UserPromptSubmit", {"session_id": "s1"})))
         self.assertIsNone(self.hook("UserPromptSubmit", {"session_id": "s1"}))
 
+    def test_stop_nepocita_stejnou_odpoved_dvakrat(self):
+        # jiný Stop hook (např. /goal) pošle Clauda dál: v transcriptu je isMeta zpráva, ne prompt
+        cesta = os.path.join(self.d, "t.jsonl")
+        zaznamy = [
+            {"type": "user", "uuid": "u1", "message": {"role": "user", "content": "co dál?"}},
+            {"type": "assistant", "uuid": "a1", "message": {"role": "assistant", "content": [{"type": "text", "text": "Kurva."}]}},
+        ]
+
+        def stop():
+            with open(cesta, "w", encoding="utf-8") as f:
+                f.write("\n".join(json.dumps(z, ensure_ascii=False) for z in zaznamy) + "\n")
+            self.hook("Stop", {"session_id": "s1", "transcript_path": cesta})
+
+        stop()
+        zaznamy += [
+            {"type": "user", "isMeta": True, "uuid": "m1",
+             "message": {"role": "user", "content": [{"type": "text", "text": "Stop hook feedback: pokračuj"}]}},
+            {"type": "assistant", "uuid": "a2", "message": {"role": "assistant", "content": [{"type": "text", "text": "Do prdele."}]}},
+        ]
+        stop()
+        stop()
+        self.assertEqual(
+            [u["slova"] for u in nacti_udalosti(self.d) if u["druh"] == "nadavky"], [{"kurva": 1}, {"prdel": 1}]
+        )
+
+    def test_beh_na_pozadi_neslavi(self):
+        self.hook("PostToolUseFailure", BASH("pytest"))
+        self.hook("PostToolUseFailure", BASH("pytest"))
+        na_pozadi = BASH("pytest", err=False)
+        na_pozadi["tool_input"]["run_in_background"] = True
+        self.assertIsNone(self.hook("PostToolUse", na_pozadi))
+        self.assertIn("po 2 pokusech", ctx_of(self.hook("PostToolUse", BASH("pytest", err=False))))
+
+    def test_velky_uspesny_prikaz_bez_serie_je_rychly(self):
+        import time as _time
+
+        prikaz = "cat <<'EOF'\n" + "echo ahoj svete 123 a dalsi slova\n" * 15000 + "EOF"
+        start = _time.monotonic()
+        self.assertIsNone(self.hook("PostToolUse", BASH(prikaz, err=False)))
+        self.assertLess(_time.monotonic() - start, 0.8)
+
     def test_stop_bez_transcriptu(self):
         self.assertIsNone(self.hook("Stop", {"session_id": "s1"}))
         self.assertIsNone(self.hook("Stop", {"session_id": "s1", "transcript_path": os.path.join(self.d, "neni")}))

@@ -106,6 +106,18 @@ def _je_prompt_uzivatele(zaznam: dict) -> bool:
 
 def text_odpovedi(transcript_path: str, max_bajtu: int = 1_000_000) -> str:
     """Text Claudových odpovědí od poslední zprávy uživatele, bez bloků kódu."""
+    return nove_odpovedi(transcript_path, None, max_bajtu)[0]
+
+
+def nove_odpovedi(
+    transcript_path: str, po_uuid: Optional[str], max_bajtu: int = 1_000_000
+) -> Tuple[str, Optional[str]]:
+    """(text Claudových odpovědí, uuid posledního záznamu odpovědi).
+
+    Počítá se od poslední zprávy uživatele, a když je v transcriptu záznam `po_uuid`
+    (naposledy započítaný), tak až od něj. Jiný Stop hook totiž může Clauda poslat
+    dál (isMeta zpráva, ne prompt) a Stop pak přijde víckrát za jeden prompt.
+    """
     try:
         with open(transcript_path, "rb") as f:
             f.seek(0, os.SEEK_END)
@@ -113,11 +125,12 @@ def text_odpovedi(transcript_path: str, max_bajtu: int = 1_000_000) -> str:
             f.seek(max(0, velikost - max_bajtu))
             data = f.read()
     except (OSError, TypeError):
-        return ""
+        return "", None
     radky = data.decode("utf-8", errors="replace").splitlines()
     if velikost > max_bajtu and radky:
         radky = radky[1:]  # první řádek je useknutý
     texty: List[str] = []
+    posledni_uuid: Optional[str] = None
     for radek in radky:
         try:
             zaznam = json.loads(radek)
@@ -128,13 +141,19 @@ def text_odpovedi(transcript_path: str, max_bajtu: int = 1_000_000) -> str:
         if _je_prompt_uzivatele(zaznam):
             texty = []
         elif zaznam.get("type") == "assistant" and not zaznam.get("isSidechain"):
+            uuid = zaznam.get("uuid")
+            if isinstance(uuid, str):
+                posledni_uuid = uuid
+                if po_uuid and uuid == po_uuid:
+                    texty = []  # tohle a všechno před tím už je započítané
+                    continue
             obsah = (zaznam.get("message") or {}).get("content")
             if isinstance(obsah, list):
                 texty.extend(
                     b["text"] for b in obsah
                     if isinstance(b, dict) and b.get("type") == "text" and isinstance(b.get("text"), str)
                 )
-    return odstran_kod("\n".join(texty))
+    return odstran_kod("\n".join(texty)), posledni_uuid
 
 
 # --- denní součty a zmínky -------------------------------------------------------
@@ -175,7 +194,9 @@ def naplanuj_zminku(data_dir: Optional[str], datum: str, pred: int, po: int, rek
     novy_rekord = rekord is not None and pred <= rekord < po and stav.get("rekord_nahlasen") != datum
     if not novy_rekord and milnik(pred, po) is None:
         return
-    stav["cekajici"] = zminka(po, rekord, novy_rekord)
+    # „rekord je X“ jen dokud ho dnešek nepřekonal (jinak by to byla lež)
+    stav["cekajici"] = zminka(po, rekord if novy_rekord or (rekord is not None and po <= rekord) else None, novy_rekord)
+    stav["datum"] = datum
     if novy_rekord:
         stav["rekord_nahlasen"] = datum
     try:
@@ -184,7 +205,8 @@ def naplanuj_zminku(data_dir: Optional[str], datum: str, pred: int, po: int, rek
         pass
 
 
-def vezmi_zminku(data_dir: Optional[str]) -> Optional[str]:
+def vezmi_zminku(data_dir: Optional[str], dnes: Optional[str] = None) -> Optional[str]:
+    """Vrátí a vynuluje čekající zmínku. Zmínka z jiného dne (`dnes`) propadne."""
     if not data_dir:
         return None
     cesta = os.path.join(_slozka(data_dir), "zminka.json")
@@ -192,6 +214,8 @@ def vezmi_zminku(data_dir: Optional[str]) -> Optional[str]:
     if not isinstance(stav, dict) or not isinstance(stav.get("cekajici"), str):
         return None
     text = stav["cekajici"]
+    if dnes is not None and stav.get("datum") != dnes:
+        text = None  # „dnes je to už…“ by druhý den nesedělo
     stav["cekajici"] = None
     try:
         _zapis_json(cesta, stav)

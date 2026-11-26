@@ -31,7 +31,7 @@ try:
     )
     from pravidla import oslava, oznameni_zmeny, pravidlo_session, pripominka, reakce_na_chybu
     from pribeh import Serie, je_slozeny, klic_prikazu, vyhodnot_uspech, zaznamenej_chybu
-    from statistika import naplanuj_zminku, pricti_den, text_odpovedi, vezmi_zminku, zapis_udalost
+    from statistika import naplanuj_zminku, nove_odpovedi, pricti_den, vezmi_zminku, zapis_udalost
 
     _MODULY_OK = True
 except Exception:  # hook nesmí spadnout ani na rozbitém souboru
@@ -79,14 +79,21 @@ def _chyba(nalada, data_dir, session, tool, prikaz, co_selhalo) -> Optional[str]
     return reakce_na_chybu(nalada, hlasky, co_selhalo, serie.delka)
 
 
-def _uspech(nalada, data_dir, session, prikaz) -> Optional[str]:
-    """Úspěšný Bash příkaz: když opakovaně padal, oslava. Roura a středník se nepočítají."""
-    if je_slozeny(prikaz):
+def _uspech(nalada, data_dir, session, prikaz, na_pozadi: bool) -> Optional[str]:
+    """Úspěšný Bash příkaz: když opakovaně padal, oslava.
+
+    Neslaví se po příkazu na pozadí (ještě nic nedoběhlo) ani po rouře a středníku
+    (exit kód nevypovídá o výsledku). Bez rozběhnuté série se příkaz ani neparsuje,
+    protože tohle běží po každém úspěšném Bash příkazu.
+    """
+    if na_pozadi:
         return None
-    klic = klic_prikazu(prikaz)
     stav = nacti_stav_session(data_dir, session)
     serie = Serie.z_dict(stav["serie"])
-    if not klic or not serie.delka:
+    if not serie.delka or je_slozeny(prikaz):
+        return None
+    klic = klic_prikazu(prikaz)
+    if not klic:
         return None
     nova, pokusu = vyhodnot_uspech(serie, klic, time.time())
     if nova != serie:
@@ -104,7 +111,13 @@ def _spocitej_odpoved(data_dir, session, transcript_path) -> None:
 
     if not transcript_path:
         return
-    slova = spocitej_nadavky(text_odpovedi(transcript_path))
+    stav = nacti_stav_session(data_dir, session)
+    po_uuid = (stav.get("stop") or {}).get("posledni_uuid")
+    text, posledni_uuid = nove_odpovedi(transcript_path, po_uuid)
+    if posledni_uuid and posledni_uuid != po_uuid:
+        stav["stop"] = {"posledni_uuid": posledni_uuid}
+        uloz_stav_session(data_dir, session, stav)
+    slova = spocitej_nadavky(text)
     if not slova:
         return
     celkem = sum(slova.values())
@@ -161,7 +174,7 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
         if p:
             casti.append(p)
         if not nalada.vypnuta:
-            z = _bezpecne(vezmi_zminku, data_dir)
+            z = _bezpecne(vezmi_zminku, data_dir, datetime.now().strftime("%Y-%m-%d"))
             if z:
                 casti.append(z)
         return "\n".join(casti) or None
@@ -170,9 +183,10 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
         return None
 
     tool = data.get("tool_name") or "?"
+    tool_input = data.get("tool_input") if isinstance(data.get("tool_input"), dict) else {}
     prikaz = None
     if tool == "Bash":
-        prikaz = str((data.get("tool_input") or {}).get("command") or "")
+        prikaz = str(tool_input.get("command") or "")
 
     if event == "PostToolUseFailure":
         err = str(data.get("tool_error") or data.get("error") or "")[:200]
@@ -182,7 +196,7 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
     if event == "PostToolUse" and tool == "Bash":
         if bash_selhal(data.get("tool_response")):
             return _chyba(nalada, data_dir, session, tool, prikaz, "Ten příkaz asi selhal")
-        return _uspech(nalada, data_dir, session, prikaz)
+        return _uspech(nalada, data_dir, session, prikaz, bool(tool_input.get("run_in_background")))
 
     if event == "Stop":
         _bezpecne(_spocitej_odpoved, data_dir, session, data.get("transcript_path"))

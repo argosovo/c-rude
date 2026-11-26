@@ -162,6 +162,23 @@ class Zminky(unittest.TestCase):
         naplanuj_zminku(self.d, "2026-11-26", 26, 27, 23)
         self.assertIsNone(vezmi_zminku(self.d))
 
+    def test_po_prekonani_rekordu_se_stary_nehlasi(self):
+        naplanuj_zminku(self.d, "2026-11-26", 23, 24, 23)
+        vezmi_zminku(self.d)
+        naplanuj_zminku(self.d, "2026-11-26", 24, 25, 23)
+        z = vezmi_zminku(self.d)
+        self.assertIn("25. nadávka", z)
+        self.assertNotIn("rekord je 23", z)
+
+    def test_zminka_z_jineho_dne_propadne(self):
+        naplanuj_zminku(self.d, "2026-11-26", 9, 11, 23)
+        self.assertIsNone(vezmi_zminku(self.d, dnes="2026-11-27"))
+        self.assertIsNone(vezmi_zminku(self.d, dnes="2026-11-26"))
+
+    def test_zminka_ze_stejneho_dne_dojde(self):
+        naplanuj_zminku(self.d, "2026-11-26", 9, 11, 23)
+        self.assertIn("11. nadávka", vezmi_zminku(self.d, dnes="2026-11-26"))
+
     def test_prvni_den_bez_rekordu(self):
         naplanuj_zminku(self.d, "2026-11-27", 3, 4, None)
         self.assertIsNone(vezmi_zminku(self.d))
