@@ -1,4 +1,8 @@
 {
+  "description": "c-rude: Python hooky pro nadávání a mod s panelem /nadavky",
+  "modules": [
+    "./register.tsx"
+  ],
   "hooks": {
     "SessionStart": [
       {

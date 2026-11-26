@@ -85,5 +85,16 @@ class Panel(unittest.TestCase):
         self.assertFalse(s["ma_data"])
 
 
+class Fixture(unittest.TestCase):
+    """hooks/stav-fixture.ts (data pro testy TypeScriptu) odpovídá skutečnému výstupu."""
+
+    def test_fixture_odpovida_panel_py(self):
+        cesta = os.path.join(os.path.dirname(SCRIPT), "..", "hooks", "stav-fixture.ts")
+        with open(cesta, encoding="utf-8") as f:
+            text = f.read()
+        fixture = json.loads(text.split("export const STAV: Stav = ", 1)[1])
+        self.assertEqual(fixture, json.loads(cli("stav", "--globalni", "").stdout))
+
+
 if __name__ == "__main__":
     unittest.main()
