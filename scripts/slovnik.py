@@ -18,7 +18,7 @@ from pribeh import cilova_sprostost  # noqa: E402
 
 # (úroveň, regex, název pro statistiku) – vyhodnocuje se bez ohledu na velikost písmen
 KORENY = (
-    (4, r"p[íi]č", "píča"), (4, r"kokot", "kokot"), (4, r"zmrd", "zmrd"),
+    (4, r"p[íi]č", "píča"), (4, r"p[yý]č", "píča"), (4, r"kokot", "kokot"), (4, r"zmrd", "zmrd"),
     (4, r"čur[áa]k", "čurák"), (4, r"jeb", "jebat"), (4, r"šuk", "šukat"),
     (3, r"kurv", "kurva"), (3, r"kurev", "kurva"), (3, r"hajzl", "hajzl"),
     (3, r"zasran", "srát"), (3, r"posra", "srát"), (3, r"nasra", "srát"),

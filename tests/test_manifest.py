@@ -16,7 +16,7 @@ with open(os.path.join(REPO, ".claude-plugin", "plugin.json"), encoding="utf-8")
 
 class Manifest(unittest.TestCase):
     def test_pole(self):
-        self.assertEqual(set(USER_CONFIG), {"nalada", "sprostost", "ironie", "humor", "konverzace", "reakce"})
+        self.assertEqual(set(USER_CONFIG), {"nalada", "sprostost", "ironie", "humor", "konverzace", "reakce", "hlas"})
 
     def test_kazda_moznost_dava_smysl(self):
         for klic, pole in USER_CONFIG.items():
@@ -36,6 +36,12 @@ class Manifest(unittest.TestCase):
         self.assertEqual(USER_CONFIG["nalada"]["options"], [POPISKY["nalada"][k] for k in PROFILY])
         self.assertEqual(USER_CONFIG["nalada"]["default"], POPISKY["nalada"]["klasika"])
         self.assertEqual(USER_CONFIG["reakce"]["default"], POPISKY["reakce"]["podle-situace"])
+        self.assertEqual(
+            USER_CONFIG["hlas"]["options"], list(POPISKY["hlas"].values()),
+            "Nový nebo změněný hlas v hlasy/: přidej jeho popisek „<id> – <popis>“ do userConfig.hlas.options "
+            "v .claude-plugin/plugin.json (pořadí: zadny, nahodny, hlasy podle poradi).",
+        )
+        self.assertEqual(USER_CONFIG["hlas"]["default"], POPISKY["hlas"]["zadny"])
 
 
 class HooksJson(unittest.TestCase):

@@ -85,6 +85,17 @@
         "vypnuto – nereaguje"
       ],
       "default": "podle-situace – kajícník nebo parťák"
+    },
+    "hlas": {
+      "type": "string",
+      "title": "Hlas (nářečí nebo postava)",
+      "description": "Jak Claude mluví a nadává: po ostravsku, hantecem, jako mistr ze stavby… „nahodny“ vylosuje na každou session jiný. Vždy v mezích nálady.",
+      "options": [
+        "zadny – normální čeština",
+        "nahodny – každá session jiný hlas",
+        "ostrava – po ostravsku – kaj, šak, fajne, synku"
+      ],
+      "default": "zadny – normální čeština"
     }
   },
   "types": "./types/index.d.ts"

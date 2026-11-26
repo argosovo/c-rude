@@ -9,6 +9,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
 from konfigurace import (  # noqa: E402
+    POPISKY,
     PROFILY,
     Nalada,
     globalni_z_env,
@@ -17,6 +18,7 @@ from konfigurace import (  # noqa: E402
     nacti_stav_session,
     normalizuj_hodnotu,
     popisek,
+    spocitej_hlas,
     spocitej_reakci,
     smaz_projekt,
     spocitej,
@@ -247,6 +249,30 @@ class PopiskyAReakce(unittest.TestCase):
             uloz_projekt(d, "/p", {"reakce": "partak"})
             uloz_projekt(d, "/p", {"nalada": "hospoda"})
             self.assertEqual(nacti_projekt(d, "/p"), {"nalada": "hospoda", "reakce": "partak"})
+
+
+class Hlas(unittest.TestCase):
+    def test_hodnoty(self):
+        self.assertEqual(normalizuj_hodnotu("hlas", "ostrava – po ostravsku – kaj, šak, fajne, synku"), "ostrava")
+        self.assertEqual(normalizuj_hodnotu("hlas", "nahodny"), "nahodny")
+        self.assertEqual(normalizuj_hodnotu("hlas", "zadny – normální čeština"), "zadny")
+        self.assertIsNone(normalizuj_hodnotu("hlas", "neexistuje"))
+
+    def test_vrstvy(self):
+        self.assertEqual(spocitej_hlas({}, {}), ("zadny", "výchozí"))
+        self.assertEqual(spocitej_hlas({"hlas": "ostrava"}, {}), ("ostrava", "nastavení pluginu"))
+        self.assertEqual(spocitej_hlas({"hlas": "ostrava"}, {"hlas": "zadny"}), ("zadny", "projekt"))
+        self.assertEqual(spocitej_hlas({"hlas": "zmizely"}, {}), ("zadny", "výchozí"))
+
+    def test_nalada_projektu_nemaze_hlas(self):
+        with tempfile.TemporaryDirectory() as d:
+            uloz_projekt(d, "/p", {"hlas": "ostrava"})
+            uloz_projekt(d, "/p", {"nalada": "hospoda"})
+            self.assertEqual(nacti_projekt(d, "/p"), {"nalada": "hospoda", "hlas": "ostrava"})
+
+    def test_popisky_hlasu_v_konfiguraci(self):
+        self.assertEqual(list(POPISKY["hlas"])[:2], ["zadny", "nahodny"])
+        self.assertIn("ostrava", POPISKY["hlas"])
 
 
 class StavSession(unittest.TestCase):

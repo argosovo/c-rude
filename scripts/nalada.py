@@ -24,6 +24,7 @@ from konfigurace import (  # noqa: E402
     KONVERZACE,
     MAXIMA,
     OSY,
+    POPISKY,
     PROFILY,
     REAKCE,
     nacti_projekt,
@@ -32,6 +33,7 @@ from konfigurace import (  # noqa: E402
     popisek,
     smaz_projekt,
     spocitej,
+    spocitej_hlas,
     spocitej_reakci,
     uloz_oznamenou,
     uloz_projekt,
@@ -44,6 +46,7 @@ PLATNE = (
     + "".join(f"  {osa}=0–{maximum}\n" for osa, maximum in MAXIMA.items())
     + f"  konverzace={'|'.join(KONVERZACE)}\n"
     f"  reakce={'|'.join(REAKCE)} (styl reakce na tvoje nadávky)\n"
+    f"  hlas={'|'.join(POPISKY['hlas'])} (nářečí nebo postava)\n"
     "  zpet (zruší nastavení projektu)\n"
     "Nálada a osy se nastavují zvlášť: buď `/c-rude:nalada hospoda`, nebo `/c-rude:nalada ironie=3`."
 )
@@ -72,13 +75,15 @@ def _vypis_stav(globalni: dict, projekt_stav: dict) -> None:
     for osa in OSY:
         print(f"  {osa}: {popisek(osa, getattr(n, osa))} ({zdroje[osa]})")
     print(f"  reakce: {popisek('reakce', reakce)} ({zdroj_reakce})")
+    hlas, zdroj_hlasu = spocitej_hlas(globalni, projekt_stav)
+    print(f"  hlas: {popisek('hlas', hlas)} ({zdroj_hlasu})")
     print("\nNálady:")
     for nazev, p in PROFILY.items():
         print(
             f"  {nazev:<8} sprostost {p.sprostost}, ironie {p.ironie}, humor {p.humor}, "
             f"konverzace {p.konverzace}"
         )
-    print("\nPřepnutí: /c-rude:nalada <nálada> | osa=hodnota … | reakce=styl | zpet")
+    print("\nPřepnutí: /c-rude:nalada <nálada> | osa=hodnota … | reakce=styl | hlas=… | zpet")
 
 
 def _chyba(zprava: str, kod: int) -> int:
@@ -95,7 +100,7 @@ def _zmeny(argumenty: List[str]):
         for a in argumenty:
             klic, hodnota = (s.strip() for s in a.split("=", 1))
             klic = normalizuj_nazev(klic)
-            h = normalizuj_hodnotu(klic, hodnota) if klic in OSY + ("reakce",) else None
+            h = normalizuj_hodnotu(klic, hodnota) if klic in OSY + ("reakce", "hlas") else None
             if h is None:
                 return None, f"Neplatné nastavení: {a}"
             zmeny[klic] = h

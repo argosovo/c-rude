@@ -14,9 +14,13 @@ import os
 import re
 import tempfile
 import time
+import sys
 import unicodedata
 from dataclasses import asdict, dataclass, fields
 from typing import Mapping, Optional
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from hlasy import NAHODNY, ZADNY, nacti_hlasy, popisky_hlasu  # noqa: E402
 
 
 @dataclass(frozen=True)
@@ -43,7 +47,7 @@ PROFILY = {
 VYCHOZI = "klasika"
 
 OSY = ("sprostost", "ironie", "humor", "konverzace")
-KLICE = ("nalada",) + OSY + ("reakce",)
+KLICE = ("nalada",) + OSY + ("reakce", "hlas")
 MAXIMA = {"sprostost": 4, "ironie": 3, "humor": 3}
 KONVERZACE = ("vypnuto", "bez-nadavek", "naplno")
 
@@ -96,6 +100,8 @@ POPISKY = {
         "uklidnovac": "uklidnovac – uklidní, bez nadávek",
         "vypnuto": "vypnuto – nereaguje",
     },
+    # Hlasy (nářečí a postavy) z hlavek souborů hlasy/<id>.txt
+    "hlas": popisky_hlasu(),
 }
 
 ZDROJ_VYCHOZI = "výchozí"
@@ -132,6 +138,8 @@ def normalizuj_hodnotu(klic: str, hodnota: str) -> Optional[str]:
         return h if h in PROFILY else None
     if klic == "reakce":
         return h if h in REAKCE else None
+    if klic == "hlas":
+        return h if h in (ZADNY, NAHODNY) or h in nacti_hlasy() else None
     if klic == "konverzace":
         return h if h in KONVERZACE else None
     if klic in MAXIMA:
@@ -174,6 +182,16 @@ def spocitej_reakci(globalni: dict, projekt: dict) -> tuple:
     hodnota, zdroj = VYCHOZI_REAKCE, ZDROJ_VYCHOZI
     for vrstva, jmeno in ((globalni, ZDROJ_PLUGIN), (projekt, ZDROJ_PROJEKT)):
         h = normalizuj_hodnotu("reakce", (vrstva or {}).get("reakce"))
+        if h is not None:
+            hodnota, zdroj = h, jmeno
+    return hodnota, zdroj
+
+
+def spocitej_hlas(globalni: dict, projekt: dict) -> tuple:
+    """Hlas (nářečí nebo postava) a odkud se vzal; zmizelý hlas = žádný."""
+    hodnota, zdroj = ZADNY, ZDROJ_VYCHOZI
+    for vrstva, jmeno in ((globalni, ZDROJ_PLUGIN), (projekt, ZDROJ_PROJEKT)):
+        h = normalizuj_hodnotu("hlas", (vrstva or {}).get("hlas"))
         if h is not None:
             hodnota, zdroj = h, jmeno
     return hodnota, zdroj

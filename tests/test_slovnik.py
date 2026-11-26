@@ -40,6 +40,7 @@ class SprostostTextu(unittest.TestCase):
             ("Kurva, tak to je sranda.", 3),
             ("To je ale sranda.", 0),
             ("Nevolej mi.", 0),
+            ("Pyčo, to sem zas pokazil.", 4),
         ]:
             with self.subTest(text):
                 self.assertEqual(sprostost_textu(text), ocekavano)

@@ -117,6 +117,11 @@ export const STAV: Stav = {
       "partak": "partak – nadává s tebou na situaci",
       "uklidnovac": "uklidnovac – uklidní, bez nadávek",
       "vypnuto": "vypnuto – nereaguje"
+    },
+    "hlas": {
+      "zadny": "zadny – normální čeština",
+      "nahodny": "nahodny – každá session jiný hlas",
+      "ostrava": "ostrava – po ostravsku – kaj, šak, fajne, synku"
     }
   },
   "podle_nalady": "podle nálady",

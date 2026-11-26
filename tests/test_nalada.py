@@ -72,6 +72,12 @@ class Nalada(unittest.TestCase):
         self.assertIn("reakce: partak – nadává s tebou na situaci (projekt)", cli(*self.base).stdout)
         self.assertEqual(cli(*self.base, "reakce=hospoda").returncode, 2)
 
+    def test_hlas_pro_projekt(self):
+        self.assertEqual(cli(*self.base, "hlas=ostrava").returncode, 0)
+        self.assertEqual(nacti_projekt(self.d, "/p"), {"hlas": "ostrava"})
+        self.assertIn("hlas: ostrava – po ostravsku", cli(*self.base).stdout)
+        self.assertEqual(cli(*self.base, "hlas=blbost").returncode, 2)
+
     def test_vypnuto(self):
         self.assertIn("mluv normálně", cli(*self.base, "vypnuto").stdout)
 
