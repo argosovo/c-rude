@@ -50,6 +50,16 @@ class Nacitani(unittest.TestCase):
         zapis(self.d, "jiny.md", OSTRAVA)
         self.assertEqual(list(nacti_hlasy(self.d)), ["ostrava"])
 
+    def test_bom_z_poznamkoveho_bloku(self):
+        zapis(self.d, "ostrava.txt", "\ufeff".encode("utf-8") + OSTRAVA.encode("utf-8"))
+        self.assertEqual(nacti_hlasy(self.d)["ostrava"].nazev, "Ostrava")
+
+    def test_nazev_souboru_musi_byt_cisty_id(self):
+        zapis(self.d, "Valassko.txt", OSTRAVA)
+        zapis(self.d, "s mezerou.txt", OSTRAVA)
+        zapis(self.d, "haná.txt", OSTRAVA)
+        self.assertEqual(list(nacti_hlasy(self.d)), ["ostrava"])
+
     def test_poradi(self):
         zapis(self.d, "brno.txt", OSTRAVA.replace("Ostrava", "Brno").replace("poradi: 1", "poradi: 0"))
         self.assertEqual(list(nacti_hlasy(self.d)), ["brno", "ostrava"])
@@ -89,6 +99,13 @@ class Obsah(unittest.TestCase):
                 self.assertLessEqual(len(popisky_hlasu()[id_]), 64)
                 self.assertTrue(h.pokyn.endswith("Nadávky jen v mezích nálady."))
                 self.assertEqual(sprostost_textu(h.pokyn), 0, "pokyn bez sprostých slov")
+
+    def test_nadavka_nemiri_na_ctenare(self):
+        # „Ty pyčo, …“ zní jako oslovení čtenáře; hlas nadává na sebe a situaci
+        for id_, h in nacti_hlasy().items():
+            with self.subTest(id_):
+                self.assertFalse(any(t.lower().startswith(("ty pyčo", "ty pičo", "ty kokote", "ty debile"))
+                                     for t in h.hlasky + h.oslavy))
 
     def test_zadne_skupinove_nadavky(self):
         for id_, h in nacti_hlasy().items():

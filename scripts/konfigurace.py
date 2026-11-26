@@ -100,7 +100,7 @@ POPISKY = {
         "uklidnovac": "uklidnovac – uklidní, bez nadávek",
         "vypnuto": "vypnuto – nereaguje",
     },
-    # Hlasy (nářečí a postavy) z hlavek souborů hlasy/<id>.txt
+    # Hlasy (nářečí a postavy) z hlaviček souborů hlasy/<id>.txt
     "hlas": popisky_hlasu(),
 }
 
@@ -195,6 +195,33 @@ def spocitej_hlas(globalni: dict, projekt: dict) -> tuple:
         if h is not None:
             hodnota, zdroj = h, jmeno
     return hodnota, zdroj
+
+
+def zvoleny_hlas(globalni: dict, projekt: dict, data_dir: Optional[str], session_id: str):
+    """Zvolený hlas (objekt Hlas), nebo None. `nahodny` se vylosuje jednou na session
+    a uloží (resume, /compact i /c-rude:nalada pak dostanou stejný)."""
+    import random
+
+    from hlasy import hlas_podle_id
+
+    hodnota, _ = spocitej_hlas(globalni, projekt)
+    if hodnota == ZADNY:
+        return None
+    if hodnota != NAHODNY:
+        return hlas_podle_id(hodnota)
+    stav = nacti_stav_session(data_dir, session_id)
+    zaznam = stav.get("hlas") or {}
+    vybrany = hlas_podle_id(zaznam.get("vybrany")) if isinstance(zaznam.get("vybrany"), str) else None
+    if vybrany:
+        return vybrany
+    moznosti = list(nacti_hlasy())
+    if not moznosti:
+        return None
+    vybrany = hlas_podle_id(random.choice(moznosti))
+    if vybrany:
+        stav["hlas"] = {**zaznam, "vybrany": vybrany.id}
+        uloz_stav_session(data_dir, session_id, stav)
+    return vybrany
 
 
 # --- úložiště -------------------------------------------------------------

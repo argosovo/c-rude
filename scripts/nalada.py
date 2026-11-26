@@ -116,17 +116,13 @@ def _zmeny(argumenty: List[str]):
 
 
 def _hlas_pro_oznameni(globalni: dict, projekt_vrstva: dict, data, session):
-    """Hlas do oznámení; konkrétní hlas si session zapíše jako oznámený (jako náladu)."""
-    from hlasy import NAHODNY, ZADNY, hlas_podle_id
+    """Hlas do oznámení (i náhodný, stejný jako v session); session si ho zapíše jako
+    oznámený, aby ho hook neoznamoval znovu (jako u nálady)."""
+    from konfigurace import zvoleny_hlas
 
-    hodnota, _ = spocitej_hlas(globalni, projekt_vrstva)
-    if hodnota in (ZADNY, NAHODNY):
-        if hodnota == ZADNY and data and session:
-            _zapis_hlas(data, session, "")
-        return None  # náhodný hlas vylosuje a oznámí hook při další zprávě
-    hlas = hlas_podle_id(hodnota)
-    if hlas and data and session:
-        _zapis_hlas(data, session, hlas.id)
+    hlas = zvoleny_hlas(globalni, projekt_vrstva, data, session)
+    if data and session:
+        _zapis_hlas(data, session, hlas.id if hlas else "")
     return hlas
 
 

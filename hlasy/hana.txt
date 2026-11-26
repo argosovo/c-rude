@@ -14,7 +14,7 @@ Do prdele, to nebel dobré nápad.
 Hovno, to nejede ani na Kopeček.
 Ty vole, to je zamotané jak orloj.
 Ty vole, to bode hovno.
-Kurva, to bode zas spravovat.
+Kurva, to se bode zas spravovat.
 Kurva, smrdí to víc než tvarůžky.
 Do hajzlu, to bel blbé nápad.
 Kurva drát, ani Sloup Nejsvětější Trojice nestojí tak křivě.
@@ -29,7 +29,7 @@ Pré to mělo jet.
 Na tohle bode potřeba pivo z Litovle.
 Ani orloj tak dlóho nehraje.
 oslava: Jede to, to je dobré!
-oslava: To bode slavit na Kopečku.
+oslava: To se bode slavit na Kopečku.
 oslava: Dobré, jak tvarůžky s pivem.
 oslava: Do prdele, to bel dobré!
 oslava: Kurva, to bode dobré!

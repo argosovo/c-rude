@@ -357,6 +357,18 @@ class Hlasy(unittest.TestCase):
         ctx = ctx_of(self.hook("SessionStart", {"session_id": "s4", "source": "compact"}, OPT(hlas="nahodny")))
         self.assertIn(f"Hlas: {nazvy.pop()}", ctx)
 
+    def test_nahodny_prezije_prikaz_nalada(self):
+        ctx = ctx_of(self.hook("SessionStart", {"session_id": "s6"}, OPT(hlas="nahodny")))
+        nazev = ctx.split("Hlas: ", 1)[1].split(". ", 1)[0]
+        skript = os.path.join(os.path.dirname(SCRIPT), "nalada.py")
+        out = subprocess.run(
+            [sys.executable, skript, "--data", self.d, "--projekt", "/p", "--session", "s6",
+             "--globalni", "hlas=nahodny", "hospoda"],
+            capture_output=True, text=True, check=True, env=_cisty_env(None),
+        ).stdout
+        self.assertIn(f"Hlas: {nazev}", out)
+        self.assertNotIn("Hlas se změnil", ctx_of(self.prompt("s6", OPT(hlas="nahodny"))))
+
     def test_nahodny_bez_dat(self):
         ctx = ctx_of(run_hook("SessionStart", {"session_id": "s5"}, OPT(hlas="nahodny")))
         self.assertIn("Hlas:", ctx)

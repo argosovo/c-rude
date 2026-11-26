@@ -203,6 +203,8 @@ class Hlas(unittest.TestCase):
     def test_oznameni_zmeny_hlasu(self):
         self.assertIn("Hlas vypnutý", oznameni_zmeny_hlasu(None))
         self.assertIn("Hlas se změnil na Ostrava", oznameni_zmeny_hlasu(self.O))
+        self.assertIn("jinak mluv normálně", oznameni_zmeny_hlasu(self.O, P["klasika"]))
+        self.assertIn("i v běžné řeči", oznameni_zmeny_hlasu(self.O, P["hospoda"]))
         self.assertIn("Hlas: Ostrava", oznameni_zmeny(P["hospoda"], self.O))
 
 

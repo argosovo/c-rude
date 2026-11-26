@@ -262,11 +262,13 @@ def _pripominka(n: Nalada) -> Optional[str]:
     )
 
 
-def oznameni_zmeny_hlasu(hlas) -> str:
+def oznameni_zmeny_hlasu(hlas, n: Optional[Nalada] = None) -> str:
     """Jednorázové oznámení, že se změnil jen hlas (nářečí nebo postava)."""
     if not hlas:
         return "[c-rude] Hlas vypnutý, mluv normální češtinou (nálada platí dál)."
-    return f"[c-rude] Hlas se změnil na {hlas.nazev}: {hlas.pokyn}"
+    if n is None:
+        return f"[c-rude] Hlas se změnil na {hlas.nazev}: {hlas.pokyn}"
+    return f"[c-rude] Hlas se změnil na {hlas.nazev}. {_veta_hlasu(n, hlas)}"
 
 
 def oznameni_zmeny(n: Nalada, hlas=None) -> str:

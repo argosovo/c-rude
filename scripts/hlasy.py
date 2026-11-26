@@ -14,6 +14,7 @@ názvu nebo pokynu se přeskočí. Nový hlas = nový soubor + jeho popisek
 v userConfig.hlas.options (plugin.json), test manifestu to pohlídá.
 """
 import os
+import re
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
@@ -40,7 +41,7 @@ class Hlas:
 
 def _nacti_soubor(cesta: str, id_: str) -> Optional[Hlas]:
     try:
-        with open(cesta, encoding="utf-8", errors="replace") as f:
+        with open(cesta, encoding="utf-8-sig", errors="replace") as f:  # i s BOM z Poznámkového bloku
             radky = f.read().splitlines()
     except OSError:
         return None
@@ -74,8 +75,8 @@ def _nacti(slozka: str) -> Dict[str, Hlas]:
         return {}
     hlasy = []
     for jmeno in jmena:
-        if not jmeno.endswith(".txt"):
-            continue
+        if not jmeno.endswith(".txt") or not re.fullmatch(r"[a-z0-9-]+", jmeno[:-4]):
+            continue  # id = název souboru bez diakritiky, velkých písmen a mezer
         hlas = _nacti_soubor(os.path.join(slozka, jmeno), jmeno[:-4])
         if hlas and hlas.id not in (ZADNY, NAHODNY):
             hlasy.append(hlas)

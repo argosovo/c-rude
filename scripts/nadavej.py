@@ -12,7 +12,6 @@ Hook nikdy nespadne: při jakékoliv chybě skončí s kódem 0 a bez výstupu.
 """
 import json
 import os
-import random
 import sys
 import time
 from datetime import datetime
@@ -103,27 +102,10 @@ ODSTUP_REAKCI = 5  # na nadávku uživatele nanejvýš jednou za tolik zpráv
 
 
 def _hlas(globalni, projekt_vrstva, data_dir, session):
-    """Zvolený hlas (nářečí nebo postava), nebo None. `nahodny` se vylosuje jednou na session."""
-    from hlasy import NAHODNY, ZADNY, hlas_podle_id, nacti_hlasy
+    """Zvolený hlas (nářečí nebo postava), nebo None (viz konfigurace.zvoleny_hlas)."""
+    from konfigurace import zvoleny_hlas
 
-    hodnota, _ = spocitej_hlas(globalni, projekt_vrstva)
-    if hodnota == ZADNY:
-        return None
-    if hodnota != NAHODNY:
-        return hlas_podle_id(hodnota)
-    stav = nacti_stav_session(data_dir, session)
-    zaznam = stav.get("hlas") or {}
-    vybrany = hlas_podle_id(zaznam.get("vybrany")) if isinstance(zaznam.get("vybrany"), str) else None
-    if vybrany:
-        return vybrany
-    moznosti = list(nacti_hlasy())
-    if not moznosti:
-        return None
-    vybrany = hlas_podle_id(random.choice(moznosti))
-    if vybrany:
-        stav["hlas"] = {**zaznam, "vybrany": vybrany.id}
-        uloz_stav_session(data_dir, session, stav)
-    return vybrany
+    return zvoleny_hlas(globalni, projekt_vrstva, data_dir, session)
 
 
 def _zapis_oznameny_hlas(data_dir, session, hlas) -> None:
@@ -132,7 +114,7 @@ def _zapis_oznameny_hlas(data_dir, session, hlas) -> None:
     uloz_stav_session(data_dir, session, stav)
 
 
-def _zmena_hlasu(data_dir, session, hlas) -> Optional[str]:
+def _zmena_hlasu(data_dir, session, hlas, nalada=None) -> Optional[str]:
     """Oznámení změny hlasu (jednou). Bez záznamu o oznámeném hlasu jen zapíše."""
     if not data_dir or not session:
         return None
@@ -142,7 +124,7 @@ def _zmena_hlasu(data_dir, session, hlas) -> Optional[str]:
     if oznameny == aktualni:
         return None
     _zapis_oznameny_hlas(data_dir, session, hlas)
-    return oznameni_zmeny_hlasu(hlas) if isinstance(oznameny, str) else None
+    return oznameni_zmeny_hlasu(hlas, nalada) if isinstance(oznameny, str) else None
 
 
 def _reakce_uzivatele(nalada, styl, data_dir, session, prompt, ted: datetime, hlas=None) -> Optional[str]:
@@ -323,7 +305,7 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
         if zmena_nalady:
             _bezpecne(_zapis_oznameny_hlas, data_dir, session, hlas)  # pravidlo už hlas nese
         elif not nalada.vypnuta:
-            h = _bezpecne(_zmena_hlasu, data_dir, session, hlas)
+            h = _bezpecne(_zmena_hlasu, data_dir, session, hlas, nalada)
             if h:
                 casti.append(h)
         if not nalada.vypnuta:
