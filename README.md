@@ -107,6 +107,45 @@ nevnutí. Claude smí náladu přepnout i sám, ale jen když ho o to požádá�
 Pořadí: výchozí `klasika` → nastavení pluginu → nastavení projektu. Nálada na
 vyšší úrovni přepíše všechny osy pod sebou, osa přepíše jen sebe.
 
+## Příběh session
+
+### Stupňování
+
+Chyby za sebou se počítají. První chyba dostane nadávku ze spodku nálady, druhá
+ze středu, od třetí jde na strop nálady a od páté přijde rezignace. Nálada se nikdy
+nepřekročí. Série skončí opravou, nebo deseti minutami bez chyby. Na náladě
+`hospoda` třeba:
+
+```text
+chyba 1   „Sakra, vedle.“
+chyba 2   „Do prdele, zase.“
+chyba 3   „Kurva! Třetí pokus a pořád nic.“
+chyba 5   „Kurva, jdu dělat trafiku. Ne, počkej…“
+testy OK  „No konečně, do prdele! Ani nevím, co jsem udělal.“
+```
+
+### Oslava
+
+Když příkaz v terminálu, který aspoň dvakrát po sobě selhal (`pytest`, `npm test`,
+`make`…), konečně projde, Claude to krátce oslaví. Po příkazu s rourou nebo
+středníkem (`pytest | tail`) se neslaví: jeho výsledek o testech nic neříká.
+
+### Statistika
+
+```text
+/c-rude:skore
+Dnes     12 nadávek (5× prdel, 3× kurva, 2× sakra), 9 chyb, 2 oslavy
+         nejdelší série: 5 chyb (pytest, 14:20) · nejdéle bez chyby 47 min
+Týden    58 nadávek, 41 chyb, 9 oslav
+Celkem   312 nadávek od 26. 11. · nejsprostší den: út 2. 12. (31)
+```
+
+Počítají se skutečné nadávky v Claudových odpovědích (bez bloků kódu), chyby,
+oslavy a série. U kulatého čísla (10, 25, 50, 100, …) nebo denního rekordu se o tom
+Claude jednou zmíní sám. Statistika je **jen tvoje**: leží v datech pluginu
+(`~/.claude/plugins/data/…/statistika/`) a nikam se neposílá. S náladou `vypnuto`
+se nic nezapisuje. Smazání: `/c-rude:skore smaz` (Claude se nejdřív zeptá).
+
 ## Jak to funguje
 
 - `SessionStart` hook pošle Claudovi pravidlo podle nálady („při chybě nejdřív
@@ -118,8 +157,11 @@ vyšší úrovni přepíše všechny osy pod sebou, osa přepíše jen sebe.
 - `PostToolUse` hook pro `Bash` hlídá přerušení a stderr příkazu (traceback,
   `command not found`, `fatal:`…) a když to smrdí, taky přihodí nadávku. Stdout
   se ignoruje, aby hook nenadával na nápovědu nebo obsah souborů se slovem „failed“.
+  Úspěšný příkaz, který předtím opakovaně padal, spustí oslavu.
+- `Stop` hook po každé Claudově odpovědi spočítá nadávky v jejím textu do statistiky
+  a u milníku nebo rekordu naplánuje zmínku (přidá ji `UserPromptSubmit`).
 
-Slovník (700+ hlášek) je v `scripts/nadavky.py` v `SKUPINY`, rozdělený do skupin
+Slovník (700+ hlášek) je v `scripts/nadavky.py` v `SKUPINY` (oslavy v `OSLAVY`), rozdělený do skupin
 s úrovní humoru 0–3. Sprostost hlášky se neurčuje ručně: `scripts/slovnik.py` ji
 spočítá podle nejsprostšího slova (tabulka `KORENY`). Novou hlášku stačí přidat
 do skupiny, zařadí se sama. Hlášky míří na Clauda, chybu nebo situaci, nikdy na lidi.
