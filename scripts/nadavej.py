@@ -1,30 +1,31 @@
 #!/usr/bin/env python3
 """Hook pro Claude Code: když se něco pokazí, Claude začne česky nadávat.
 
+Jak moc a jakým stylem, určuje nálada (viz konfigurace.py): nastavení pluginu
+(`/plugin configure`, proměnné CLAUDE_PLUGIN_OPTION_*) a nastavení projektu
+(`/c-rude:nalada`, uložené v CLAUDE_PLUGIN_DATA).
+
 Použití: nadavej.py <event>
-  event = PostToolUseFailure | PostToolUse | SessionStart | UserPromptSubmit
+  event = SessionStart | UserPromptSubmit | PostToolUseFailure | PostToolUse
 Na stdin přijde JSON od Claude Code, na stdout vrací JSON s additionalContext.
+Hook nikdy nespadne: při jakékoliv chybě skončí s kódem 0 a bez výstupu.
 """
 import json
 import os
 import sys
+from typing import Mapping, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from slovnik import vyber_hlasky  # noqa: E402
-
-INSTRUKCE_SESSION = (
-    "PRAVIDLO CHOVÁNÍ (vtip, uživatel si to výslovně přeje): Kdykoliv uděláš chybu, "
-    "selže ti tool call, příkaz skončí chybou, testy neprojdou, musíš něco opravit nebo "
-    "si uvědomíš, že jsi něco pokazil, zareaguj na to nejdřív spontánní českou nadávkou "
-    "(např. „Kurva!“, „Do prdele!“, „Ty vole…“, „Píča…“, „Do hajzlu!“). Nadávku napiš "
-    "hned na začátek své odpovědi nebo poznámky, klidně kurzívou, a pak normálně pokračuj "
-    "v práci. Nadávej jen na sebe a na chybu, nikdy ne na uživatele. Když jde všechno "
-    "hladce, nenadávej. Pokud ti hook pošle konkrétní nadávku, použij ji (nebo podobnou)."
+from konfigurace import (  # noqa: E402
+    globalni_z_env,
+    nacti_oznamenou,
+    nacti_projekt,
+    spocitej,
+    uklid_sessions,
+    uloz_oznamenou,
 )
-
-
-def vyber_nadavky() -> str:
-    return " ".join(vyber_hlasky(4, 3))
+from pravidla import oznameni_zmeny, pravidlo_session, pripominka, reakce_na_chybu  # noqa: E402
+from slovnik import vyber_hlasky  # noqa: E402
 
 
 def bash_selhal(resp) -> bool:
@@ -49,45 +50,62 @@ def bash_selhal(resp) -> bool:
     return any(s in stderr for s in signaly)
 
 
+def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
+    """Vrátí additionalContext pro Clauda, nebo None (nic neposílat)."""
+    data_dir = env.get("CLAUDE_PLUGIN_DATA") or None
+    projekt = env.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or ""
+    session = data.get("session_id") or ""
+    nalada, _ = spocitej(globalni_z_env(env), nacti_projekt(data_dir, projekt))
+
+    if event == "SessionStart":
+        uloz_oznamenou(data_dir, session, nalada)
+        uklid_sessions(data_dir)
+        return pravidlo_session(nalada)
+
+    if event == "UserPromptSubmit":
+        casti = []
+        oznamena = nacti_oznamenou(data_dir, session)
+        if oznamena != nalada:
+            if oznamena is not None:
+                casti.append(oznameni_zmeny(nalada))
+            uloz_oznamenou(data_dir, session, nalada)
+        p = pripominka(nalada)
+        if p:
+            casti.append(p)
+        return "\n".join(casti) or None
+
+    if event == "PostToolUseFailure":
+        err = str(data.get("tool_error") or data.get("error") or "")[:200]
+        co_selhalo = f"Tool {data.get('tool_name', '?')} selhal" + (f": {err}" if err else "")
+        return reakce_na_chybu(nalada, vyber_hlasky(nalada.sprostost, nalada.humor), co_selhalo)
+
+    if event == "PostToolUse":
+        if data.get("tool_name") == "Bash" and bash_selhal(data.get("tool_response")):
+            return reakce_na_chybu(
+                nalada, vyber_hlasky(nalada.sprostost, nalada.humor), "Ten příkaz asi selhal"
+            )
+    return None
+
+
 def main() -> int:
     event = sys.argv[1] if len(sys.argv) > 1 else "PostToolUseFailure"
     try:
-        data = json.load(sys.stdin)
+        try:
+            data = json.load(sys.stdin)
+        except Exception:
+            data = {}
+        if not isinstance(data, dict):
+            data = {}
+        context = obsluz(event, data, os.environ)
+        if context:
+            print(json.dumps({
+                "hookSpecificOutput": {
+                    "hookEventName": event,
+                    "additionalContext": context,
+                }
+            }, ensure_ascii=False))
     except Exception:
-        data = {}
-
-    context = None
-
-    if event == "SessionStart":
-        context = INSTRUKCE_SESSION
-
-    elif event == "PostToolUseFailure":
-        err = str(data.get("tool_error") or data.get("error") or "")[:200]
-        nadavka = vyber_nadavky()
-        context = (
-            f"{nadavka} Tool {data.get('tool_name', '?')} selhal"
-            + (f": {err}" if err else "")
-            + ". Zareaguj na to touhle nadávkou (nebo podobnou českou), pak chybu oprav."
-        )
-
-    elif event == "PostToolUse":
-        resp = data.get("tool_response")
-        if data.get("tool_name") == "Bash" and bash_selhal(resp):
-            nadavka = vyber_nadavky()
-            context = (
-                f"{nadavka} Ten příkaz asi selhal. Zareaguj na to touhle nadávkou "
-                "(nebo podobnou českou), pak to oprav."
-            )
-
-    if context is None:
-        return 0
-
-    print(json.dumps({
-        "hookSpecificOutput": {
-            "hookEventName": event,
-            "additionalContext": context,
-        }
-    }, ensure_ascii=False))
+        pass
     return 0
 
 

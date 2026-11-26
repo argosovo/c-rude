@@ -12,22 +12,53 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import unittest
 
 SCRIPT = os.path.join(os.path.dirname(__file__), "..", "scripts", "nadavej.py")
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+
+from konfigurace import uloz_projekt  # noqa: E402
+from slovnik import sprostost_textu  # noqa: E402
 
 
-def run_hook(event: str, data: dict) -> dict | None:
-    """Spustí hook jako Claude Code: JSON na stdin, JSON (nebo nic) na stdout."""
+def _cisty_env(env: dict | None) -> dict:
+    """Prostředí bez nastavení pluginu z okolí + zadané proměnné."""
+    zaklad = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("CLAUDE_PLUGIN_") and k != "CLAUDE_PROJECT_DIR"
+    }
+    return {**zaklad, **(env or {})}
+
+
+def run_hook_raw(event: str, vstup: str, env: dict | None = None) -> subprocess.CompletedProcess:
     proc = subprocess.run(
         [sys.executable, SCRIPT, event],
-        input=json.dumps(data),
+        input=vstup,
         capture_output=True,
         text=True,
-        check=True,
+        env=_cisty_env(env),
     )
-    out = proc.stdout.strip()
+    assert proc.returncode == 0, f"hook skončil s {proc.returncode}: {proc.stderr}"
+    return proc
+
+
+def run_hook(event: str, data: dict, env: dict | None = None) -> dict | None:
+    """Spustí hook jako Claude Code: JSON na stdin, JSON (nebo nic) na stdout."""
+    out = run_hook_raw(event, json.dumps(data), env).stdout.strip()
     return json.loads(out) if out else None
+
+
+def ctx_of(out: dict) -> str:
+    return out["hookSpecificOutput"]["additionalContext"]
+
+
+def OPT(**kw) -> dict:
+    return {f"CLAUDE_PLUGIN_OPTION_{k.upper()}": v for k, v in kw.items()}
+
+
+FAIL = {"tool_name": "Bash", "tool_error": "bash: foo: command not found", "session_id": "s1"}
 
 
 def bash_ok(stdout: str, stderr: str = "") -> dict:
@@ -120,6 +151,84 @@ class SessionStart(unittest.TestCase):
     def test_posle_pravidlo(self):
         out = run_hook("SessionStart", {})
         self.assertIn("PRAVIDLO CHOVÁNÍ", out["hookSpecificOutput"]["additionalContext"])
+
+
+class Nalada(unittest.TestCase):
+    """Nálada z nastavení pluginu se projeví v hoocích."""
+
+    def test_vypnuto_mlci_pri_chybe(self):
+        self.assertIsNone(run_hook("PostToolUseFailure", FAIL, OPT(nalada="vypnuto")))
+
+    def test_vypnuto_mlci_na_startu(self):
+        self.assertIsNone(run_hook("SessionStart", {"session_id": "s1"}, OPT(nalada="vypnuto")))
+
+    def test_slusny_neni_sprostsi_nez_sakra(self):
+        for _ in range(30):
+            ctx = ctx_of(run_hook("PostToolUseFailure", FAIL, OPT(nalada="slusny")))
+            self.assertLessEqual(sprostost_textu(ctx), 1, ctx)
+
+    def test_hospoda_mluvi_i_v_konverzaci(self):
+        self.assertIn("I v běžné konverzaci", ctx_of(run_hook("SessionStart", {"session_id": "s1"}, OPT(nalada="hospoda"))))
+
+
+class PametSession(unittest.TestCase):
+    """UserPromptSubmit oznámí změnu nálady jednou a pak už jen připomíná."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.d = self._tmp.name
+        self.env = {"CLAUDE_PLUGIN_DATA": self.d, "CLAUDE_PROJECT_DIR": "/p"}
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def prompt(self, env=None, session="s1"):
+        return run_hook("UserPromptSubmit", {"session_id": session}, {**self.env, **(env or {})})
+
+    def test_bez_zmeny_mlci(self):
+        run_hook("SessionStart", {"session_id": "s1"}, self.env)
+        self.assertIsNone(self.prompt())
+
+    def test_zmena_se_oznami_jednou(self):
+        run_hook("SessionStart", {"session_id": "s1"}, self.env)
+        self.assertIn("mluv normálně", ctx_of(self.prompt(OPT(nalada="vypnuto"))))
+        self.assertIsNone(self.prompt(OPT(nalada="vypnuto")))
+
+    def test_zmena_v_projektu_pak_jen_pripominka(self):
+        run_hook("SessionStart", {"session_id": "s1"}, self.env)
+        uloz_projekt(self.d, "/p", {"nalada": "hospoda"})
+        self.assertIn("nálada hospoda", ctx_of(self.prompt()))
+        ctx = ctx_of(self.prompt())
+        self.assertIn("c-rude", ctx)
+        self.assertNotIn("PRAVIDLO CHOVÁNÍ", ctx)
+
+    def test_nova_session_dostane_pripominku(self):
+        uloz_projekt(self.d, "/p", {"nalada": "hospoda"})
+        out = self.prompt(session="nova")
+        self.assertEqual(out["hookSpecificOutput"]["hookEventName"], "UserPromptSubmit")
+        self.assertNotIn("PRAVIDLO CHOVÁNÍ", ctx_of(out))
+
+    def test_projekt_z_cwd(self):
+        uloz_projekt(self.d, "/q", {"nalada": "vypnuto"})
+        self.assertIsNone(run_hook("PostToolUseFailure", {**FAIL, "cwd": "/q"}, {"CLAUDE_PLUGIN_DATA": self.d}))
+
+
+class Odolnost(unittest.TestCase):
+    """Hook nesmí spadnout, ani když chybí nebo nejdou zapsat data pluginu."""
+
+    def test_bez_dat(self):
+        self.assertIsNone(run_hook("UserPromptSubmit", {"session_id": "s1"}))
+
+    def test_nezapisovatelna_data(self):
+        with tempfile.TemporaryDirectory() as d:
+            soubor = os.path.join(d, "soubor")
+            open(soubor, "w").close()
+            env = {"CLAUDE_PLUGIN_DATA": os.path.join(soubor, "pod")}
+            self.assertIn("PRAVIDLO CHOVÁNÍ", ctx_of(run_hook("SessionStart", {"session_id": "s1"}, env)))
+            self.assertIsNone(run_hook("UserPromptSubmit", {"session_id": "s1"}, env))
+
+    def test_nevalidni_stdin(self):
+        self.assertEqual(run_hook_raw("UserPromptSubmit", "{nesmysl").stdout, "")
 
 
 if __name__ == "__main__":
