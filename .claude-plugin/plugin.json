@@ -86,5 +86,6 @@
       ],
       "default": "podle-situace – kajícník nebo parťák"
     }
-  }
+  },
+  "types": "./types/index.d.ts"
 }

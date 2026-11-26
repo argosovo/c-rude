@@ -2,44 +2,13 @@
 // Nálady, popisky ani pravidla tu nejsou napevno – všechno je ve `Stav`, který
 // vrací `python3 scripts/panel.py stav` (jediný zdroj pravdy).
 
-export type Cil = 'projekt' | 'vsude'
-export type Osa = 'sprostost' | 'ironie' | 'humor'
-export type Radek = 'nalada' | Osa | 'konverzace' | 'reakce'
+import type { Cil, Hodnoty, Osa, Profil, Radek, Stav, StavCile } from '../types'
+
+export type { Cil, Hodnoty, Osa, Profil, Radek, Stav, StavCile }
+
 export const RADKY: readonly Radek[] = ['nalada', 'sprostost', 'ironie', 'humor', 'konverzace', 'reakce']
 export const OSY: readonly Osa[] = ['sprostost', 'ironie', 'humor']
 export const SIRKA_METRU = 20
-
-export type Hodnoty = {
-  nalada: string
-  sprostost: number
-  ironie: number
-  humor: number
-  konverzace: string
-  reakce: string
-}
-
-export type Profil = { sprostost: number; ironie: number; humor: number; konverzace: string }
-
-export type StavCile = {
-  nalada: Profil & { nazev: string }
-  zdroje: Record<string, string>
-  reakce: string
-  zdroj_reakce: string
-}
-
-export type Stav = {
-  projekt: StavCile
-  vsude: StavCile
-  vrstva_projektu: Record<string, string>
-  ma_projekt: boolean
-  ma_data: boolean
-  profily: Record<string, Profil>
-  popisky: Record<string, Record<string, string>>
-  podle_nalady: string
-  maxima: Record<Osa, number>
-  konverzace: string[]
-  reakce_moznosti: string[]
-}
 
 export function zHodnot(stav: Stav, cil: Cil): Hodnoty {
   const c = stav[cil]

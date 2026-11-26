@@ -38,5 +38,13 @@ class Manifest(unittest.TestCase):
         self.assertEqual(USER_CONFIG["reakce"]["default"], POPISKY["reakce"]["podle-situace"])
 
 
+class HooksJson(unittest.TestCase):
+    def test_mod_i_python_hooky(self):
+        with open(os.path.join(REPO, "hooks", "hooks.json"), encoding="utf-8") as f:
+            h = json.load(f)
+        self.assertEqual(h["modules"], ["./register.tsx"])
+        self.assertEqual(set(h["hooks"]), {"SessionStart", "UserPromptSubmit", "PostToolUseFailure", "PostToolUse", "Stop"})
+
+
 if __name__ == "__main__":
     unittest.main()
