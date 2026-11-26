@@ -117,6 +117,7 @@ Celé nastavení v jednom panelu přímo v Claude Code, ovládané šipkami i my
    Humor      ████████████████████ 3  absurdní přirovnání
    Konverzace ‹ naplno ›              i nadávky
    Reakce     ‹ podle-situace ›       kajícník nebo parťák
+   Hlas       ‹ ostrava ›             po ostravsku – kaj, šak, fajne, synku
  Ukázka: „Kurva, to je jak tunel Blanka: dražší a delší, než jsem myslel.“
  [Uložit]  [Zpět na výchozí]  [Zavřít]
 ```
@@ -248,6 +249,51 @@ tvoje (pokud sedí na náladu). Hlášky mířící na lidi Claude nepřidá.
 
 `grep`/`rg` bez nálezu, `diff`/`cmp` s rozdílem nebo `test`/`[` s výsledkem „ne“
 končí kódem 1, ale nejsou to chyby: plugin na ně nenadává a nepočítá je.
+
+## Hlasy: nářečí a postavy
+
+Claude může nadávat a mluvit po ostravsku, hantecem nebo jako mistr ze stavby.
+Hlas je nezávislý na náladě (jde kombinovat třeba `hospoda` + `ostrava`) a nikdy
+nepřekročí její strop: ostravský hlas ve slušné náladě mluví ostravsky, ale „pyčo“
+neřekne.
+
+| hlas | ukázka |
+|---|---|
+| `ostrava` | „Pyčo, to sem zas pokazil.“ · „Fajne, šak to jede!“ |
+| `podkrkonosi` | „Do háje, to by nespravil ani Krakonoš.“ |
+| `hradec` | „Kruci, i Bílá věž stojí rovnějc než tenhle kód.“ |
+| `brno` (hantec) | „Do prdele, šalina mi ujela i s logikou.“ |
+| `plzen` | „Do háje, dyk to mělo jet, ne?“ |
+| `hana` | „Sakra, to bode zas na dlóho.“ |
+| `mistr` (ze stavby) | „Kurva, fušer sem já, ne materiál.“ |
+| `urednik` | „Sakra, chyba zaevidována pod číslem jednacím 404.“ |
+| `babicka` | „Ježíšmarjá, to je nadělení.“ |
+| `filozof` (hospodský) | „Kruci, život je jak kompilace: furt něco chybí.“ |
+| `nahodny` | každá session si vylosuje jeden (a drží ho i po `/compact`) |
+
+Nastavení: `/plugin configure c-rude@c-rude` (Hlas), `/c-rude:nalada hlas=ostrava`
+pro projekt, nebo řádek Hlas v panelu `/nadavky`. Zhruba dvě třetiny hlášek pak
+budou v daném hlase a Claude dostane pokyn, jak mluvit: v reakcích na chyby,
+oslavy a tvoje nadávky vždy, v běžné řeči jen se zapnutou konverzací.
+
+**Opravy nářečí vítány.** Každý hlas je obyčejný textový soubor `hlasy/<id>.txt`:
+
+```text
+nazev: Ostrava
+popis: po ostravsku – kaj, šak, fajne, synku
+pokyn: Mluv a reaguj po ostravsku: … Nadávky jen v mezích nálady.
+poradi: 1
+---
+Pyčo, to sem zas pokazil.
+oslava: Fajne, šak to jede!
+```
+
+Hlavička do `---` (`pokyn` bez sprostých slov, na konci „Nadávky jen v mezích
+nálady.“), pod ní co řádek, to hláška, oslavy s prefixem `oslava:`. Nový region je
+nový soubor plus jeho popisek `<id> – <popis>` v `userConfig.hlas.options`
+v `.claude-plugin/plugin.json` (test `tests/test_manifest.py` přesně řekne, co
+chybí). Vtip je vždycky o jazyce a místech, nikdy o lidech odtamtud; skupinové
+nadávky test nepustí.
 
 ## Jak to funguje
 
