@@ -6,13 +6,15 @@ Jak moc a jakým stylem, určuje nálada (viz konfigurace.py): nastavení plugin
 (`/c-rude:nalada`, uložené v CLAUDE_PLUGIN_DATA).
 
 Použití: nadavej.py <event>
-  event = SessionStart | UserPromptSubmit | PostToolUseFailure | PostToolUse
+  event = SessionStart | UserPromptSubmit | PostToolUseFailure | PostToolUse | Stop
 Na stdin přijde JSON od Claude Code, na stdout vrací JSON s additionalContext.
 Hook nikdy nespadne: při jakékoliv chybě skončí s kódem 0 a bez výstupu.
 """
 import json
 import os
 import sys
+import time
+from datetime import datetime
 from typing import Mapping, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -21,25 +23,95 @@ try:
         globalni_z_env,
         nacti_oznamenou,
         nacti_projekt,
+        nacti_stav_session,
         spocitej,
         uklid_sessions,
         uloz_oznamenou,
+        uloz_stav_session,
     )
-    from pravidla import oznameni_zmeny, pravidlo_session, pripominka, reakce_na_chybu
+    from pravidla import oslava, oznameni_zmeny, pravidlo_session, pripominka, reakce_na_chybu
+    from pribeh import Serie, je_slozeny, klic_prikazu, vyhodnot_uspech, zaznamenej_chybu
+    from statistika import naplanuj_zminku, pricti_den, text_odpovedi, vezmi_zminku, zapis_udalost
 
     _MODULY_OK = True
 except Exception:  # hook nesmí spadnout ani na rozbitém souboru
     _MODULY_OK = False
 
 
-def _hlasky(sprostost: int, humor: int) -> list:
-    """Hlášky ze slovníku. Překlep v nadavky.py nesmí shodit hook – pak bez hlášky."""
-    try:
-        from slovnik import vyber_hlasky
+# Slovník (nadavky.py) si lidi upravují: překlep v něm nesmí shodit hook.
+# Proto se importuje až tady a při chybě se pokračuje bez hlášky.
 
-        return vyber_hlasky(sprostost, humor)
+
+def _hlasky_serie(sprostost: int, humor: int, delka: int) -> list:
+    try:
+        from slovnik import vyber_pro_serii
+
+        return vyber_pro_serii(sprostost, humor, delka)
     except Exception:
         return []
+
+
+def _hlaska_oslavy(sprostost: int, humor: int) -> Optional[str]:
+    try:
+        from slovnik import vyber_oslavu
+
+        return vyber_oslavu(sprostost, humor)
+    except Exception:
+        return None
+
+
+def _bezpecne(funkce, *args, **kwargs):
+    """Statistika je bonus: její chyba nesmí shodit reakci na chybu."""
+    try:
+        return funkce(*args, **kwargs)
+    except Exception:
+        return None
+
+
+def _chyba(nalada, data_dir, session, tool, prikaz, co_selhalo) -> Optional[str]:
+    klic = (klic_prikazu(prikaz) or None) if prikaz is not None else None
+    stav = nacti_stav_session(data_dir, session)
+    serie = zaznamenej_chybu(Serie.z_dict(stav["serie"]), klic, time.time())
+    stav["serie"] = serie.do_dict()
+    uloz_stav_session(data_dir, session, stav)
+    _bezpecne(zapis_udalost, data_dir, "chyba", session=session, tool=tool, klic=klic, serie=serie.delka)
+    hlasky = _hlasky_serie(nalada.sprostost, nalada.humor, serie.delka)
+    return reakce_na_chybu(nalada, hlasky, co_selhalo, serie.delka)
+
+
+def _uspech(nalada, data_dir, session, prikaz) -> Optional[str]:
+    """Úspěšný Bash příkaz: když opakovaně padal, oslava. Roura a středník se nepočítají."""
+    if je_slozeny(prikaz):
+        return None
+    klic = klic_prikazu(prikaz)
+    stav = nacti_stav_session(data_dir, session)
+    serie = Serie.z_dict(stav["serie"])
+    if not klic or not serie.delka:
+        return None
+    nova, pokusu = vyhodnot_uspech(serie, klic, time.time())
+    if nova != serie:
+        stav["serie"] = nova.do_dict()
+        uloz_stav_session(data_dir, session, stav)
+    if pokusu < 2:
+        return None
+    _bezpecne(zapis_udalost, data_dir, "oslava", session=session, klic=klic, pokusu=pokusu)
+    return oslava(nalada, _hlaska_oslavy(nalada.sprostost, nalada.humor), pokusu)
+
+
+def _spocitej_odpoved(data_dir, session, transcript_path) -> None:
+    """Stop: spočítá nadávky v Claudově odpovědi a zapíše je do statistiky."""
+    from slovnik import spocitej_nadavky
+
+    if not transcript_path:
+        return
+    slova = spocitej_nadavky(text_odpovedi(transcript_path))
+    if not slova:
+        return
+    celkem = sum(slova.values())
+    zapis_udalost(data_dir, "nadavky", session=session, slova=slova, celkem=celkem)
+    datum = datetime.now().strftime("%Y-%m-%d")
+    pred, po, rekord = pricti_den(data_dir, datum, celkem)
+    naplanuj_zminku(data_dir, datum, pred, po, rekord)
 
 
 def bash_selhal(resp) -> bool:
@@ -74,6 +146,8 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
     if event == "SessionStart":
         uloz_oznamenou(data_dir, session, nalada)
         uklid_sessions(data_dir)
+        if not nalada.vypnuta:
+            _bezpecne(zapis_udalost, data_dir, "start", session=session)
         return pravidlo_session(nalada)
 
     if event == "UserPromptSubmit":
@@ -86,18 +160,32 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
         p = pripominka(nalada)
         if p:
             casti.append(p)
+        if not nalada.vypnuta:
+            z = _bezpecne(vezmi_zminku, data_dir)
+            if z:
+                casti.append(z)
         return "\n".join(casti) or None
+
+    if nalada.vypnuta:
+        return None
+
+    tool = data.get("tool_name") or "?"
+    prikaz = None
+    if tool == "Bash":
+        prikaz = str((data.get("tool_input") or {}).get("command") or "")
 
     if event == "PostToolUseFailure":
         err = str(data.get("tool_error") or data.get("error") or "")[:200]
-        co_selhalo = f"Tool {data.get('tool_name', '?')} selhal" + (f": {err}" if err else "")
-        return reakce_na_chybu(nalada, _hlasky(nalada.sprostost, nalada.humor), co_selhalo)
+        co_selhalo = f"Tool {tool} selhal" + (f": {err}" if err else "")
+        return _chyba(nalada, data_dir, session, tool, prikaz, co_selhalo)
 
-    if event == "PostToolUse":
-        if data.get("tool_name") == "Bash" and bash_selhal(data.get("tool_response")):
-            return reakce_na_chybu(
-                nalada, _hlasky(nalada.sprostost, nalada.humor), "Ten příkaz asi selhal"
-            )
+    if event == "PostToolUse" and tool == "Bash":
+        if bash_selhal(data.get("tool_response")):
+            return _chyba(nalada, data_dir, session, tool, prikaz, "Ten příkaz asi selhal")
+        return _uspech(nalada, data_dir, session, prikaz)
+
+    if event == "Stop":
+        _bezpecne(_spocitej_odpoved, data_dir, session, data.get("transcript_path"))
     return None
 
 

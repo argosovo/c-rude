@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from konfigurace import uloz_projekt  # noqa: E402
 from slovnik import sprostost_textu  # noqa: E402
+from statistika import nacti_udalosti, pricti_den  # noqa: E402
 
 
 def _cisty_env(env: dict | None) -> dict:
@@ -256,6 +257,97 @@ class RozbityslovnikNespadne(unittest.TestCase):
                     self.assertEqual(proc.returncode, 0, proc.stderr)
                     if event == "SessionStart":
                         self.assertIn("PRAVIDLO CHOVÁNÍ", proc.stdout)
+
+
+def BASH(cmd: str, err: bool = True, s: str = "s1") -> dict:
+    if err:
+        return {"tool_name": "Bash", "tool_input": {"command": cmd}, "tool_error": "exit 1", "session_id": s}
+    return {
+        "tool_name": "Bash", "tool_input": {"command": cmd}, "session_id": s,
+        "tool_response": {"stdout": "ok", "stderr": "", "interrupted": False},
+    }
+
+
+def transcript(cesta: str, odpoved: str) -> str:
+    zaznamy = [
+        {"type": "user", "message": {"role": "user", "content": "co dál?"}},
+        {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": odpoved}]}},
+    ]
+    with open(cesta, "w", encoding="utf-8") as f:
+        f.write("\n".join(json.dumps(z, ensure_ascii=False) for z in zaznamy) + "\n")
+    return cesta
+
+
+class PribehSession(unittest.TestCase):
+    """Stupňování v sérii, oslava opraveného příkazu, statistika ze Stop hooku."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.d = self._tmp.name
+        self.env = {"CLAUDE_PLUGIN_DATA": self.d, "CLAUDE_PROJECT_DIR": "/p"}
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def hook(self, event, data, env=None):
+        return run_hook(event, data, {**self.env, **(env or {})})
+
+    def test_stupnovani_a_oslava(self):
+        c1 = ctx_of(self.hook("PostToolUseFailure", BASH("pytest -q")))
+        self.assertNotIn("za sebou", c1)
+        c2 = ctx_of(self.hook("PostToolUseFailure", BASH("pytest -q")))
+        self.assertIn("už 2. chyba za sebou", c2)
+        self.assertIn("po 2 pokusech", ctx_of(self.hook("PostToolUse", BASH("pytest -x", err=False))))
+        self.assertIsNone(self.hook("PostToolUse", BASH("pytest -x", err=False)))
+        self.assertEqual([u["druh"] for u in nacti_udalosti(self.d)], ["chyba", "chyba", "oslava"])
+
+    def test_roura_neslavi_ani_nenuluje(self):
+        self.hook("PostToolUseFailure", BASH("make"))
+        self.hook("PostToolUseFailure", BASH("make"))
+        self.assertIsNone(self.hook("PostToolUse", BASH("make 2>&1 | tail", err=False)))
+        self.assertIn("po 2 pokusech", ctx_of(self.hook("PostToolUse", BASH("make", err=False))))
+
+    def test_jeden_pokus_tichy_reset(self):
+        self.hook("PostToolUseFailure", BASH("ls /x"))
+        self.assertIsNone(self.hook("PostToolUse", BASH("ls /x", err=False)))
+        self.assertNotIn("za sebou", ctx_of(self.hook("PostToolUseFailure", BASH("ls /x"))))
+
+    def test_start_se_zapise(self):
+        self.hook("SessionStart", {"session_id": "s1"})
+        self.assertEqual([u["druh"] for u in nacti_udalosti(self.d)], ["start"])
+
+    def test_vypnuto_nic_nezapisuje(self):
+        vyp = OPT(nalada="vypnuto")
+        cesta = transcript(os.path.join(self.d, "t.jsonl"), "Kurva!")
+        self.assertIsNone(self.hook("SessionStart", {"session_id": "s1"}, vyp))
+        self.assertIsNone(self.hook("PostToolUseFailure", BASH("pytest"), vyp))
+        self.assertIsNone(self.hook("PostToolUseFailure", BASH("pytest"), vyp))
+        self.assertIsNone(self.hook("PostToolUse", BASH("pytest", err=False), vyp))
+        self.assertIsNone(self.hook("Stop", {"session_id": "s1", "transcript_path": cesta}, vyp))
+        self.assertEqual(nacti_udalosti(self.d), [])
+
+    def test_stop_pocita_nadavky(self):
+        cesta = transcript(os.path.join(self.d, "t.jsonl"), "Kurva! A ```kurva v kódu```.")
+        proc = run_hook_raw("Stop", json.dumps({"session_id": "s1", "transcript_path": cesta}), self.env)
+        self.assertEqual(proc.stdout, "")
+        udalosti = nacti_udalosti(self.d)
+        self.assertEqual([(u["druh"], u["slova"], u["celkem"]) for u in udalosti], [("nadavky", {"kurva": 1}, 1)])
+
+    def test_stop_naplanuje_zminku(self):
+        from datetime import date, timedelta
+
+        dnes = date.today().isoformat()
+        pricti_den(self.d, dnes, 9)
+        pricti_den(self.d, (date.today() - timedelta(days=6)).isoformat(), 23)
+        cesta = transcript(os.path.join(self.d, "t.jsonl"), "Kurva, kurva.")
+        self.hook("Stop", {"session_id": "s1", "transcript_path": cesta})
+        self.assertIn("11. nadávka", ctx_of(self.hook("UserPromptSubmit", {"session_id": "s1"})))
+        self.assertIsNone(self.hook("UserPromptSubmit", {"session_id": "s1"}))
+
+    def test_stop_bez_transcriptu(self):
+        self.assertIsNone(self.hook("Stop", {"session_id": "s1"}))
+        self.assertIsNone(self.hook("Stop", {"session_id": "s1", "transcript_path": os.path.join(self.d, "neni")}))
+        self.assertEqual(nacti_udalosti(self.d), [])
 
 
 if __name__ == "__main__":
