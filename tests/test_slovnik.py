@@ -7,6 +7,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
+from konfigurace import PROFILY  # noqa: E402
+from nadavky import SKUPINY  # noqa: E402
 from slovnik import okno, sprostost_textu, vsechny_hlasky, vyber_hlasky  # noqa: E402
 
 
@@ -63,6 +65,28 @@ class Vyber(unittest.TestCase):
             self.assertTrue(1 <= len(v) <= 3)
             self.assertEqual(len(set(v)), len(v))
             self.assertTrue(set(v) <= povolene)
+
+
+class NoveHlasky(unittest.TestCase):
+    def test_kazda_nalada_ma_aspon_40_hlasek(self):
+        for nazev, n in PROFILY.items():
+            if n.sprostost > 0:
+                with self.subTest(nazev):
+                    self.assertGreaterEqual(len(okno(n.sprostost, n.humor)), 40)
+
+    def test_nove_skupiny(self):
+        for sk, (humor, mez_min, mez_max, minimum) in {
+            "slusne": (0, 0, 1, 40),
+            "ironie": (1, 0, 1, 40),
+            "suchy-humor": (2, 0, 1, 30),
+            "pepr": (2, 2, 2, 40),
+        }.items():
+            with self.subTest(sk):
+                h, texty = SKUPINY[sk]
+                self.assertEqual(h, humor)
+                self.assertGreaterEqual(len(texty), minimum)
+                spatne = [t for t in texty if not mez_min <= sprostost_textu(t) <= mez_max]
+                self.assertEqual(spatne, [])
 
 
 if __name__ == "__main__":
