@@ -25,6 +25,7 @@ try:
         nacti_projekt,
         nacti_stav_session,
         spocitej,
+        spocitej_reakci,
         uklid_sessions,
         uloz_oznamenou,
         uloz_stav_session,
@@ -39,9 +40,17 @@ try:
         pravidlo_session,
         pripominka,
         reakce_na_chybu,
+        reakce_na_uzivatele,
     )
     from pribeh import Serie, je_falesna_chyba, je_slozeny, klic_prikazu, vyhodnot_uspech, zaznamenej_chybu
-    from statistika import naplanuj_zminku, nove_odpovedi, pricti_den, vezmi_zminku, zapis_udalost
+    from statistika import (
+        cisty_prompt,
+        naplanuj_zminku,
+        nove_odpovedi,
+        pricti_den,
+        vezmi_zminku,
+        zapis_udalost,
+    )
 
     _MODULY_OK = True
 except Exception:  # hook nesmí spadnout ani na rozbitém souboru
@@ -84,6 +93,34 @@ def _deploy(nalada, data_dir, session, prikaz, ted: datetime) -> Optional[str]:
     stav["deploy"] = {"den": den}
     uloz_stav_session(data_dir, session, stav)
     return komentar_deploye(nalada)
+
+
+ODSTUP_REAKCI = 5  # na nadávku uživatele nanejvýš jednou za tolik zpráv
+
+
+def _reakce_uzivatele(nalada, styl, data_dir, session, prompt, ted: datetime) -> Optional[str]:
+    """Nadávka v promptu (bez citací a kódu): do statistiky a občas reakce."""
+    if not data_dir or not session or not isinstance(prompt, str) or prompt.lstrip().startswith("/"):
+        return None
+    from slovnik import spocitej_nadavky, sprostost_textu
+
+    stav = nacti_stav_session(data_dir, session)
+    uzivatel = stav.get("uzivatel") or {}
+    zprav = (uzivatel.get("zprav") if isinstance(uzivatel.get("zprav"), int) else 0) + 1
+    posledni = uzivatel.get("posledni_reakce") if isinstance(uzivatel.get("posledni_reakce"), int) else None
+    vysledek = None
+    text = cisty_prompt(prompt)
+    if sprostost_textu(text) >= 2:
+        slova = spocitej_nadavky(text)
+        _bezpecne(zapis_udalost, data_dir, "nadavky_uzivatele", ted=ted, session=session,
+                  slova=slova, celkem=sum(slova.values()))
+        if posledni is None or zprav - posledni >= ODSTUP_REAKCI:
+            vysledek = reakce_na_uzivatele(nalada, styl)
+            if vysledek:
+                posledni = zprav
+    stav["uzivatel"] = {"zprav": zprav, "posledni_reakce": posledni}
+    uloz_stav_session(data_dir, session, stav)
+    return vysledek
 
 
 # Slovník (nadavky.py) si lidi upravují: překlep v něm nesmí shodit hook.
@@ -212,7 +249,9 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
     data_dir = env.get("CLAUDE_PLUGIN_DATA") or None
     projekt = env.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or ""
     session = data.get("session_id") or ""
-    nalada, _ = spocitej(globalni_z_env(env), nacti_projekt(data_dir, projekt))
+    globalni = globalni_z_env(env)
+    projekt_vrstva = nacti_projekt(data_dir, projekt)
+    nalada, _ = spocitej(globalni, projekt_vrstva)
     ted = _ted(env)
 
     if event == "SessionStart":
@@ -235,6 +274,10 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
             o = _bezpecne(_obdobi, nalada, data_dir, session, ted, zmena_nalady)
             if o:
                 casti.append(o)
+            styl, _ = spocitej_reakci(globalni, projekt_vrstva)
+            r = _bezpecne(_reakce_uzivatele, nalada, styl, data_dir, session, data.get("prompt"), ted)
+            if r:
+                casti.append(r)
         p = pripominka(nalada)
         if p:
             casti.append(p)

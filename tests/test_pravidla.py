@@ -18,6 +18,7 @@ from pravidla import (  # noqa: E402
     pravidlo_session,
     pripominka,
     reakce_na_chybu,
+    reakce_na_uzivatele,
     zminka,
 )
 from slovnik import sprostost_textu  # noqa: E402
@@ -158,6 +159,23 @@ class DenniDoba(unittest.TestCase):
         self.assertIn("pátek odpoledne", komentar_deploye(P["klasika"]))
         self.assertIsNone(konec_obdobi(P["vypnuto"]))
         self.assertIsNone(komentar_deploye(P["vypnuto"]))
+
+
+class ReakceNaUzivatele(unittest.TestCase):
+    def test_podle_situace(self):
+        r = reakce_na_uzivatele(P["hospoda"], "podle-situace")
+        self.assertTrue(r.startswith("[c-rude] Uživatel nadává."))
+        self.assertIn("kajícník", r)
+        self.assertIn("parťák", r)
+        self.assertIn("nikdy na uživatele", r)
+
+    def test_bez_nadavek(self):
+        self.assertIn("bez nadávek", reakce_na_uzivatele(P["hospoda"], "uklidnovac"))
+        self.assertIn("bez nadávek", reakce_na_uzivatele(Nalada("x", 0, 2, 1, "vypnuto"), "partak"))
+
+    def test_vypnuto(self):
+        self.assertIsNone(reakce_na_uzivatele(P["hospoda"], "vypnuto"))
+        self.assertIsNone(reakce_na_uzivatele(P["vypnuto"], "partak"))
 
 
 class Zminka(unittest.TestCase):

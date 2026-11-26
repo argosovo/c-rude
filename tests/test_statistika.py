@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from slovnik import spocitej_nadavky  # noqa: E402
 from statistika import (  # noqa: E402
+    cisty_prompt,
     milnik,
     nacti_udalosti,
     naplanuj_zminku,
@@ -219,6 +220,20 @@ class Skore(unittest.TestCase):
 
     def test_prazdne(self):
         self.assertEqual(skore([], T), "Zatím žádná statistika.")
+
+    def test_nadavky_uzivatele(self):
+        ty = u("nadavky_uzivatele", datetime(2026, 11, 26, 11, 0), "s1", slova={"kurva": 4}, celkem=4)
+        out = skore(UDALOSTI + [ty], T)
+        self.assertIn("1 oslava · ty: 4 nadávky", out)
+        self.assertIn("5 nadávek (3× prdel, 2× kurva)", out)  # Claudovy se nemíchají s tvými
+        self.assertIn("14 nadávek, 4 chyby, 1 oslava · ty: 4 nadávky", out)
+        self.assertTrue(out.splitlines()[-1].endswith("· ty: 4 nadávky"))
+        self.assertNotIn("ty:", skore(UDALOSTI, T))
+
+    def test_cisty_prompt(self):
+        self.assertEqual(
+            cisty_prompt('přidej „Kurva drát“ a "do prdele" a `píča`\n> kurva\nok'), "přidej  a  a \nok"
+        )
 
     def test_sklonovani(self):
         self.assertEqual(

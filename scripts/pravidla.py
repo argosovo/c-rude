@@ -185,6 +185,32 @@ def komentar_deploye(n: Nalada) -> Optional[str]:
     )
 
 
+_STYLY_REAKCE = {
+    "podle-situace": (
+        "Když nadává na tebe (Clauda), buď kajícník: s humorem vezmi vinu na sebe. Když "
+        "nadává na nástroj nebo situaci, buď parťák: přidej se k nadávání na tu věc."
+    ),
+    "kajicnik": "Buď kajícník: s humorem vezmi vinu na sebe.",
+    "partak": "Buď parťák: přidej se k nadávání na situaci nebo nástroj.",
+    "uklidnovac": "Buď uklidňovač: s humorem ho uklidni.",
+}
+
+
+def reakce_na_uzivatele(n: Nalada, styl: str) -> Optional[str]:
+    """Pokyn k reakci na nadávku uživatele (událost: strop je sprostost nálady)."""
+    if n.vypnuta or styl not in _STYLY_REAKCE:
+        return None
+    if styl == "uklidnovac" or not n.sprostost:
+        strop = "bez nadávek"
+    else:
+        strop = f"nadávky nanejvýš takhle: {POPIS_SPROSTOSTI[n.sprostost]}"
+    return (
+        "[c-rude] Uživatel nadává. Zareaguj na to krátce na začátku odpovědi (jednou větou), "
+        f"pak normálně odpověz. {_STYLY_REAKCE[styl]} Strop: {strop}. Míř jen na sebe, "
+        f"nástroj nebo situaci, nikdy na uživatele ani na jiné lidi. ({popis(n)})"
+    )
+
+
 def zminka(dnes: int, rekord: Optional[int], novy_rekord: bool) -> str:
     """Jednorázová zmínka o dnešním počtu nadávek (milník nebo rekord)."""
     text = f"[c-rude] Mimochodem, můžeš to krátce a vtipně zmínit: dnes je to už {dnes}. nadávka"

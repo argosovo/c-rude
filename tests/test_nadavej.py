@@ -258,6 +258,44 @@ class DenniDoba(unittest.TestCase):
         self.assertIsNone(self.hook("PostToolUse", BASH("git push", err=False), {**PATEK, **OPT(nalada="vypnuto")}))
 
 
+class ReakceNaUzivatele(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.d = self._tmp.name
+        self.env = {"CLAUDE_PLUGIN_DATA": self.d, "CLAUDE_PROJECT_DIR": "/p"}
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def prompt(self, text, env=None):
+        return run_hook("UserPromptSubmit", {"session_id": "s1", "prompt": text}, {**self.env, **(env or {})})
+
+    def druhy(self):
+        return [u["druh"] for u in nacti_udalosti(self.d)]
+
+    def test_reaguje_nanejvys_jednou_za_5_zprav(self):
+        self.assertIn("Uživatel nadává", ctx_of(self.prompt("Kurva, zase to nejde!")))
+        self.assertIsNone(self.prompt("Do prdele, pořád nic."))
+        self.assertEqual(self.druhy(), ["nadavky_uzivatele", "nadavky_uzivatele"])
+        for _ in range(3):
+            self.assertIsNone(self.prompt("normální zpráva"))
+        self.assertIn("Uživatel nadává", ctx_of(self.prompt("Ty vole, to je hovno.")))
+
+    def test_citace_prikazy_a_mirna_slova(self):
+        self.assertIsNone(self.prompt("/c-rude:hlasky pridej Kurva drát"))
+        self.assertIsNone(self.prompt("přidej „Kurva drát“"))
+        self.assertIsNone(self.prompt("To je blbost."))
+        self.assertEqual(self.druhy(), [])
+
+    def test_reakce_vypnuta_ale_pocita_se(self):
+        self.assertIsNone(self.prompt("Kurva!", OPT(reakce="vypnuto – nereaguje")))
+        self.assertEqual(self.druhy(), ["nadavky_uzivatele"])
+
+    def test_nalada_vypnuto(self):
+        self.assertIsNone(self.prompt("Kurva!", OPT(nalada="vypnuto")))
+        self.assertEqual(self.druhy(), [])
+
+
 class Odolnost(unittest.TestCase):
     """Hook nesmí spadnout, ani když chybí nebo nejdou zapsat data pluginu."""
 

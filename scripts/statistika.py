@@ -93,6 +93,13 @@ def odstran_kod(text: str) -> str:
     return re.sub(r"`[^`\n]*`", "", text)
 
 
+def cisty_prompt(text: str) -> str:
+    """Prompt bez kódu, citací (řádky „>“) a textu v uvozovkách – ty nejsou nadávky uživatele."""
+    text = odstran_kod(text)
+    text = re.sub(r"„[^“\n]*“|\"[^\"\n]*\"|“[^”\n]*”", "", text)
+    return re.sub(r"^>.*(?:\n|$)", "", text, flags=re.M)
+
+
 def _je_prompt_uzivatele(zaznam: dict) -> bool:
     if zaznam.get("type") != "user" or zaznam.get("isMeta") or zaznam.get("isSidechain"):
         return False
@@ -242,6 +249,15 @@ def _souhrn(udalosti: List[dict]) -> str:
     return f"{sklonuj(nadavky, NADAVKY)}, {sklonuj(chyby, CHYBY)}, {sklonuj(oslavy, OSLAVY)}"
 
 
+def _ty(udalosti: List[dict]) -> str:
+    """„ · ty: N nadávek“ z nadávek uživatele, nebo prázdný řetězec."""
+    pocet = sum(
+        u.get("celkem", 0) for u in udalosti
+        if u["druh"] == "nadavky_uzivatele" and isinstance(u.get("celkem"), int)
+    )
+    return f" · ty: {sklonuj(pocet, NADAVKY)}" if pocet else ""
+
+
 def _slova(udalosti: List[dict]) -> Counter:
     slova: Counter = Counter()
     for u in udalosti:
@@ -291,7 +307,7 @@ def skore(udalosti: List[dict], ted: datetime) -> str:
         top = ", ".join(f"{n}× {slovo}" for slovo, n in slova.most_common(3))
         prvni, zbytek = radek.split(", ", 1)
         radek = f"{prvni} ({top}), {zbytek}"
-    vystup = [f"{'Dnes':<9}{radek}"]
+    vystup = [f"{'Dnes':<9}{radek}{_ty(dnesni)}"]
 
     detail = []
     serie = [u for u in dnesni if u["druh"] == "chyba" and isinstance(u.get("serie"), int)]
@@ -306,7 +322,7 @@ def skore(udalosti: List[dict], ted: datetime) -> str:
     if detail:
         vystup.append(" " * 9 + " · ".join(detail))
 
-    vystup.append(f"{'Týden':<9}{_souhrn(tyden)}")
+    vystup.append(f"{'Týden':<9}{_souhrn(tyden)}{_ty(tyden)}")
 
     za_den: Counter = Counter()
     for u in udalosti:
@@ -317,5 +333,5 @@ def skore(udalosti: List[dict], ted: datetime) -> str:
     if za_den:
         den, pocet = max(za_den.items(), key=lambda x: (x[1], x[0]))
         celkem += f" · nejsprostší den: {DNY[den.weekday()]} {den.day}. {den.month}. ({pocet})"
-    vystup.append(f"{'Celkem':<9}{celkem}")
+    vystup.append(f"{'Celkem':<9}{celkem}{_ty(udalosti)}")
     return "\n".join(vystup)
