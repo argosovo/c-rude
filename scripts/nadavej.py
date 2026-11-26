@@ -7,46 +7,10 @@ Na stdin přijde JSON od Claude Code, na stdout vrací JSON s additionalContext.
 """
 import json
 import os
-import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-try:
-    from nadavky import NADAVKY_EXTRA
-except Exception:
-    NADAVKY_EXTRA = []
-
-NADAVKY = [
-    "Kurva!",
-    "Do prdele!",
-    "Ty vole, to snad ne!",
-    "Píča, to se nepovedlo.",
-    "Kurva drát!",
-    "No to mě poser!",
-    "Do píči, zase!",
-    "Hovno, to nefunguje.",
-    "Ježišmarja, kurva!",
-    "Ty krávo, tohle jsem posral.",
-    "Sakra práce!",
-    "Kurva fix, kde je chyba?",
-    "To je v prdeli, vole.",
-    "Do hajzlu s tím!",
-    "Krucinál fagot!",
-    "Já se z toho poseru.",
-    "Kurva, to jsem zvoral.",
-    "Ty pičo, já jsem to zas rozbil.",
-    "No do prdele práce!",
-    "Hergot, ty vole!",
-    "Zasraná chyba!",
-    "Kurva, ty debile (to říkám sobě).",
-    "A je to v hajzlu.",
-    "Píčovina jedna zasraná.",
-]
-
-NADAVKY = NADAVKY + [n for n in NADAVKY_EXTRA if n not in NADAVKY]
-
-# Kolik kleteb se vypíše najednou (1–3)
-POCET = (1, 1, 1, 2, 2, 3)
+from slovnik import vyber_hlasky  # noqa: E402
 
 INSTRUKCE_SESSION = (
     "PRAVIDLO CHOVÁNÍ (vtip, uživatel si to výslovně přeje): Kdykoliv uděláš chybu, "
@@ -60,8 +24,7 @@ INSTRUKCE_SESSION = (
 
 
 def vyber_nadavky() -> str:
-    n = random.choice(POCET)
-    return " ".join(random.sample(NADAVKY, n))
+    return " ".join(vyber_hlasky(4, 3))
 
 
 def bash_selhal(resp) -> bool:

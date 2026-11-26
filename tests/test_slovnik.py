@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Testy slovníku: sprostost hlášek podle kořenů, skupiny s humorem, výběr z okna."""
+import os
+import random
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
+
+from slovnik import okno, sprostost_textu, vsechny_hlasky, vyber_hlasky  # noqa: E402
+
+
+class SprostostTextu(unittest.TestCase):
+    def test_urovne_podle_korenu(self):
+        for text, ocekavano in [
+            ("Kurva!", 3),
+            ("Píča, to se nepovedlo.", 4),
+            ("Do piče, zase!", 4),
+            ("Ty pičo, já jsem to zas rozbil.", 4),
+            ("Do prdele!", 2),
+            ("Ty vole, to snad ne!", 2),
+            ("Zasraná chyba!", 3),
+            ("Krucinál fagot!", 1),
+            ("Sakra práce!", 1),
+            ("Do háje!", 1),
+            ("Kurva, tak to je sranda.", 3),
+            ("To je ale sranda.", 0),
+            ("Nevolej mi.", 0),
+        ]:
+            with self.subTest(text):
+                self.assertEqual(sprostost_textu(text), ocekavano)
+
+
+class Hlasky(unittest.TestCase):
+    def test_bez_duplicit(self):
+        h = vsechny_hlasky()
+        self.assertEqual(len({x.text for x in h}), len(h))
+
+    def test_urovne_v_rozsahu(self):
+        self.assertTrue(all(0 <= x.sprostost <= 4 and 0 <= x.humor <= 3 for x in vsechny_hlasky()))
+
+    def test_klasika_ma_skoro_vsechno(self):
+        self.assertGreaterEqual(len(okno(4, 3)), 500)
+
+
+class Vyber(unittest.TestCase):
+    def test_okno_respektuje_meze(self):
+        for s in range(1, 5):
+            for hu in range(4):
+                with self.subTest(sprostost=s, humor=hu):
+                    self.assertTrue(
+                        all(max(0, s - 2) <= x.sprostost <= s and x.humor <= hu for x in okno(s, hu))
+                    )
+
+    def test_sprostost_0_nic(self):
+        self.assertEqual(vyber_hlasky(0, 3), [])
+
+    def test_vyber_z_okna(self):
+        rng = random.Random(1)
+        povolene = {x.text for x in okno(4, 3)}
+        for _ in range(200):
+            v = vyber_hlasky(4, 3, rng)
+            self.assertTrue(1 <= len(v) <= 3)
+            self.assertEqual(len(set(v)), len(v))
+            self.assertTrue(set(v) <= povolene)
+
+
+if __name__ == "__main__":
+    unittest.main()
