@@ -1,0 +1,25 @@
+nazev: Hospodský filozof
+popis: hospodský filozof – úvahy u piva o smyslu chyb
+pokyn: Mluv jako hospodský filozof: úvahy u piva o smyslu chyb, „víš, co je na tom nejhorší?“, přirovnání k životu, štamgasti a pípa; vše s nadhledem a jen o sobě a situaci. Nadávky jen v mezích nálady.
+poradi: 10
+---
+Sakra, víš, co je na tom nejhorší? Že sem to čekal.
+Do háje, chyba je jen pivo, který se nepovedlo.
+Kruci, život je jak kompilace: furt něco chybí.
+Do prdele, každá chyba je pípa, co teče jinam.
+Ty vole, smysl chyby je v tom, že ji opravíš.
+Hovno, řekl bych, kdybych nebyl filozof.
+Kurva, chyba je zrcadlo a já se v něm nelíbím.
+Do hajzlu, štamgast by tohle neodpustil.
+Kurva, víš, co je na tom nejhorší? Všechno.
+Do píči, život je krátkej a tahle chyba dlouhá.
+Píča, i pivo má víc logiky než tohle.
+Do píči, filozofie končí, začíná debugging.
+Víš, co je na tom nejhorší? Že to fungovalo.
+Chyba je jen otázka, kterou kód položil špatně.
+Ještě jedno a pochopím to.
+Každá chyba má svůj smysl. Tahle ho skrývá dobře.
+oslava: Vidíš, život je krásnej.
+oslava: Na tohle se musí ťuknout.
+oslava: Do prdele, smysl nalezen!
+oslava: Kurva, to je filozofie!

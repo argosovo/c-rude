@@ -121,7 +121,16 @@ export const STAV: Stav = {
     "hlas": {
       "zadny": "zadny – normální čeština",
       "nahodny": "nahodny – každá session jiný hlas",
-      "ostrava": "ostrava – po ostravsku – kaj, šak, fajne, synku"
+      "ostrava": "ostrava – po ostravsku – kaj, šak, fajne, synku",
+      "podkrkonosi": "podkrkonosi – podkrkonošsky – jó, vono, Krakonoš, boudy",
+      "hradec": "hradec – po hradecku – jó, salon republiky, Bílá věž",
+      "brno": "brno – hantecem – šalina, hokna, škopek, Prýgl",
+      "plzen": "plzen – po plzeňsku – ju, dyk, Prazdroj, Viktorka",
+      "hana": "hana – po hanácku – bode, dobré, tvarůžky, Kopeček",
+      "mistr": "mistr – mistr ze stavby – beton, lešení, fušeřina",
+      "urednik": "urednik – úředník – čísla jednací, razítka, směrnice",
+      "babicka": "babicka – babička – Ježíšmarjá, buchty, za našich časů",
+      "filozof": "filozof – hospodský filozof – úvahy u piva o smyslu chyb"
     }
   },
   "podle_nalady": "podle nálady",

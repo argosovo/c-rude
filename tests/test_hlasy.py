@@ -8,6 +8,7 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
 from hlasy import NAHODNY, ZADNY, nacti_hlasy, popisky_hlasu  # noqa: E402
+from slovnik import sprostost_textu  # noqa: E402
 
 OSTRAVA = """nazev: Ostrava
 popis: po ostravsku – kaj, šak, fajne, synku
@@ -64,6 +65,36 @@ class Nacitani(unittest.TestCase):
         self.assertEqual(p[ZADNY], "zadny – normální čeština")
         self.assertEqual(p[NAHODNY], "nahodny – každá session jiný hlas")
         self.assertEqual(p["ostrava"], "ostrava – po ostravsku – kaj, šak, fajne, synku")
+
+
+NARECI = ("ostrava", "podkrkonosi", "hradec", "brno", "plzen", "hana")
+POSTAVY = ("mistr", "urednik", "babicka", "filozof")
+ZAKAZANE = ("cikán", "cigán", "negr", "čmoud", "buzn", "teplouš", "žide")
+
+
+class Obsah(unittest.TestCase):
+    def test_vsechny_hlasy_v_poradi(self):
+        self.assertEqual(list(nacti_hlasy()), list(NARECI + POSTAVY))
+
+    def test_pocty_a_urovne(self):
+        for id_, h in nacti_hlasy().items():
+            nareci = id_ in NARECI
+            min_n, min_o, na_uroven, mirnych_oslav = (24, 6, 3, 2) if nareci else (16, 4, 2, 1)
+            with self.subTest(id_):
+                self.assertGreaterEqual(len(h.hlasky), min_n)
+                self.assertGreaterEqual(len(h.oslavy), min_o)
+                for u in range(1, 5):
+                    self.assertGreaterEqual(sum(sprostost_textu(t) == u for t in h.hlasky), na_uroven, f"úroveň {u}")
+                self.assertGreaterEqual(sum(sprostost_textu(t) <= 1 for t in h.oslavy), mirnych_oslav)
+                self.assertLessEqual(len(popisky_hlasu()[id_]), 64)
+                self.assertTrue(h.pokyn.endswith("Nadávky jen v mezích nálady."))
+                self.assertEqual(sprostost_textu(h.pokyn), 0, "pokyn bez sprostých slov")
+
+    def test_zadne_skupinove_nadavky(self):
+        for id_, h in nacti_hlasy().items():
+            for zakazane in ZAKAZANE:
+                with self.subTest(id_, slovo=zakazane):
+                    self.assertFalse(any(zakazane in t.lower() for t in h.hlasky + h.oslavy))
 
 
 if __name__ == "__main__":

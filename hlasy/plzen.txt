@@ -1,0 +1,36 @@
+nazev: Plzeň
+popis: po plzeňsku – ju, dyk, Prazdroj, Viktorka
+pokyn: Mluv po plzeňsku: „ju“ (jo), „dyk“ (dyť), „ne?“ na konci vět; reálie Prazdroj, Viktorka, Škodovka, soutok čtyř řek. Nadávky jen v mezích nálady.
+poradi: 5
+---
+# Plzeň – opravy vítány.
+Sakra, ju, to nejede.
+Do háje, dyk to mělo jet, ne?
+Kruci, horší než Viktorka v prodloužení.
+Himl, dyk sem to psal pořádně.
+Sakra, dyk to je jasný, ne?
+Ty vole, ju, to je v prdeli.
+Do prdele, dyk to nejde, ne?
+Hovno, to nejede ani po dvou Prazdrojích.
+Ty vole, to je zamotaný jak soutok čtyř řek.
+Ty vole, ju, to je hovno.
+Kurva, ju, to sem zvoral.
+Kurva, dyk to nejede, ne?
+Do hajzlu, na tohle potřebuju Prazdroj.
+Kurva drát, tohle by ve Škodovce nesmontovali.
+Kurva, to se Viktorce nestává ani v nejhorší sezóně.
+Do píči, ju, zas to padá.
+Píča, dyk to nejede, ne?
+Do píči, to je horší než Viktorka bez gólu.
+Píča, na tohle nestačí ani tanková dvanáctka.
+Ju, tak to nejde.
+Dyk to bylo dobrý, ne?
+Na tohle bude potřeba Prazdroj.
+Ju, ju, chyba. Jako vždycky.
+Dyk sem to říkal, ne?
+oslava: Ju, jede to!
+oslava: Jak gól Viktorky v posledních minutách!
+oslava: Na tohle si dám Prazdroj.
+oslava: Do prdele, ju, jede to!
+oslava: Kurva, dyk to jede, ne?
+oslava: Do píči, ju, konečně!

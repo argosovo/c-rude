@@ -1,0 +1,36 @@
+nazev: Haná
+popis: po hanácku – bode, dobré, tvarůžky, Kopeček
+pokyn: Mluv po hanácku: „bode“ (bude), „bel“ (byl), „dobré“ místo „dobrý“, „pré“ (prý), „dlóho“; reálie Olomouc, tvarůžky, Svatý Kopeček, orloj, Sloup Nejsvětější Trojice, Litovel. Nadávky jen v mezích nálady.
+poradi: 6
+---
+# Haná – opravy vítány.
+Sakra, to bode zas na dlóho.
+Do háje, to nebel dobré nápad.
+Kruci, smrdí to jak tvarůžky na slunku.
+Himl, pré to mělo jet.
+Sakra, to nebode dobré.
+Ty vole, to bode v prdeli.
+Do prdele, to nebel dobré nápad.
+Hovno, to nejede ani na Kopeček.
+Ty vole, to je zamotané jak orloj.
+Ty vole, to bode hovno.
+Kurva, to bode zas spravovat.
+Kurva, smrdí to víc než tvarůžky.
+Do hajzlu, to bel blbé nápad.
+Kurva drát, ani Sloup Nejsvětější Trojice nestojí tak křivě.
+Kurva, to bel zas den.
+Do píči, to bode na dlóho.
+Píča, to nebel dobré.
+Do píči, na tohle bode potřeba Litovel.
+Píča, to je horší než tvarůžky v létě.
+To bode zas na dlóho.
+To nebel dobré nápad.
+Pré to mělo jet.
+Na tohle bode potřeba pivo z Litovle.
+Ani orloj tak dlóho nehraje.
+oslava: Jede to, to je dobré!
+oslava: To bode slavit na Kopečku.
+oslava: Dobré, jak tvarůžky s pivem.
+oslava: Do prdele, to bel dobré!
+oslava: Kurva, to bode dobré!
+oslava: Do píči, jede to!

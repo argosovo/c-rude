@@ -93,7 +93,16 @@
       "options": [
         "zadny – normální čeština",
         "nahodny – každá session jiný hlas",
-        "ostrava – po ostravsku – kaj, šak, fajne, synku"
+        "ostrava – po ostravsku – kaj, šak, fajne, synku",
+        "podkrkonosi – podkrkonošsky – jó, vono, Krakonoš, boudy",
+        "hradec – po hradecku – jó, salon republiky, Bílá věž",
+        "brno – hantecem – šalina, hokna, škopek, Prýgl",
+        "plzen – po plzeňsku – ju, dyk, Prazdroj, Viktorka",
+        "hana – po hanácku – bode, dobré, tvarůžky, Kopeček",
+        "mistr – mistr ze stavby – beton, lešení, fušeřina",
+        "urednik – úředník – čísla jednací, razítka, směrnice",
+        "babicka – babička – Ježíšmarjá, buchty, za našich časů",
+        "filozof – hospodský filozof – úvahy u piva o smyslu chyb"
       ],
       "default": "zadny – normální čeština"
     }

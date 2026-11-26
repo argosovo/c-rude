@@ -1,0 +1,36 @@
+nazev: Podkrkonoší
+popis: podkrkonošsky – jó, vono, Krakonoš, boudy
+pokyn: Mluv po podkrkonošsku (východočesky): „jó“, „vono“, „nesó“ a „dělajó“ místo „nesou“ a „dělají“, „dyť“, „hele“; reálie Krakonoš, Sněžka, boudy, horské louky. Nadávky jen v mezích nálady.
+poradi: 2
+---
+# Podkrkonoší (východočeská nářečí) – opravy od místních vítány.
+Sakra, jó, vono to nejde.
+Do háje, to by nespravil ani Krakonoš.
+Kruci, dyť to mělo jet.
+Himl, ty testy padajó jak sníh na Sněžce.
+Sakra, dyť sem to dělal pořádně.
+Ty vole, jó, to je v prdeli.
+Do prdele, vono to zas spadlo.
+Hovno, dyť to nejede ani z kopce.
+Ty vole, to je zamotaný jak cesta na boudu v mlze.
+Ty vole, to je jak vylízt na Sněžku v papučích.
+Kurva, jó, to sem zvoral.
+Do hajzlu, vono to nejde.
+Kurva, ty chyby se sypó jak listí.
+Kurva drát, to by Krakonoš hromoval.
+Kurva, vono to padá jak na Sněžce v únoru.
+Do píči, jó, zas to padá.
+Píča, vono to nejede.
+Kokot sem já, ne Krakonoš.
+Do píči, ty testy padajó jak lavina.
+Jó, tak to nejde.
+Vono to nějak nejede, hele.
+Dyť to bylo dobrý, a teď houby.
+To by se Krakonoš divil.
+Jó, to sou ale věci.
+oslava: Jó, vono to jede!
+oslava: Hurá, to by Krakonoš tleskal.
+oslava: Jó, dyť sem to řikal.
+oslava: Do prdele, vono to jede!
+oslava: Kurva, jó, konečně!
+oslava: Do píči, ono to fakt jede!
