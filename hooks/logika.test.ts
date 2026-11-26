@@ -1,7 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
 import {
-  datovaSlozka,
   globalniZRadku,
   metr,
   popisekBezMetru,
@@ -18,7 +17,11 @@ test('metr a klik do metru', async () => {
   expect(metr(2, 4)).toBe('█'.repeat(10) + '░'.repeat(10))
   expect(metr(3, 3)).toBe('█'.repeat(20))
   expect(metr(0, 3)).toBe('░'.repeat(20))
-  expect([0, 3, 4, 19].map(x => urovenZKliku(x, 4))).toEqual([0, 0, 1, 4])
+  expect([0, 3, 4, 19].map(x => urovenZKliku(x, 4))).toEqual([0, 1, 1, 4])
+  // klik na poslední plnou buňku pruhu dá jeho úroveň
+  for (const max of [3, 4]) {
+    for (let u = 1; u <= max; u++) expect(urovenZKliku(Math.round((20 * u) / max) - 1, max)).toBe(u)
+  }
   expect([0, 5, 19].map(x => urovenZKliku(x, 3))).toEqual([0, 1, 3])
   expect(urovenZKliku(99, 4)).toBe(4)
   expect(urovenZKliku(-3, 4)).toBe(0)
@@ -51,7 +54,7 @@ test('data k uložení', async () => {
   expect(vsude.length).toBe(6)
 })
 
-test('popisky, nastavení pluginu a data pluginu', async () => {
+test('popisky a nastavení pluginu', async () => {
   expect(popisekBezMetru(STAV, 'sprostost', 3)).toBe('sprostá (kurva)')
   expect(popisekBezMetru(STAV, 'nalada', 'hospoda')).toBe('sprostě i v řeči')
   expect(
@@ -61,6 +64,4 @@ test('popisky, nastavení pluginu a data pluginu', async () => {
       { key: 'c-rude.ironie', value: 'podle nálady' },
     ]),
   ).toBe('nalada=hospoda – sprostě i v řeči;ironie=podle nálady')
-  expect(datovaSlozka('/home/x/.claude/plugins/cache/c-rude/c-rude/1.6.0')).toBe('/home/x/.claude/plugins/data/c-rude-c-rude')
-  expect(datovaSlozka('/home/x/programovani/curva')).toBeNull()
 })

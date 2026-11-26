@@ -121,18 +121,21 @@ Celé nastavení v jednom panelu přímo v Claude Code, ovládané šipkami i my
  [Uložit]  [Zpět na výchozí]  [Zavřít]
 ```
 
-- **Klikni do panelu**, pak ↑↓ vybírá řádek a ←→ mění hodnotu (Claude Code
-  pouští šipky do panelu až po kliknutí). Klik do metru nastaví úroveň podle místa,
-  klik na ‹ › přepne volbu.
-- `*` u řádku znamená, že se liší od nálady. Ukázka se při každé změně přelosuje.
-- **u** uloží, **z** vrátí projekt na výchozí, **q** zavře, **c** přepne, kam se
+- **Klikni na název řádku**, pak ↑↓ vybírá řádek a ←→ mění hodnotu (Claude Code
+  pouští klávesy do panelu až po kliknutí; klik na název nic nemění). Klik do
+  metru nastaví úroveň podle místa, klik přímo na ‹ nebo › přepne volbu.
+- `*` u řádku znamená, že se liší od nálady. Ukázka se přelosuje při změně
+  sprostosti nebo humoru.
+- **u** (nebo Enter) uloží, **z** vrátí projekt na výchozí, **q** zavře, **c** přepne, kam se
   ukládá: „všude“ (nastavení pluginu, jako v `/plugin configure`) nebo „tenhle
   projekt“ (jako `/c-rude:nalada`). Přepnutí cíle panel znovu načte a neuložené
-  změny zahodí.
+  změny zahodí. „Všude“ zapisuje jen řádky, které se opravdu mění; když má projekt
+  vlastní nastavení, panel upozorní, že „všude“ přebíjí.
 - Session se o změně dozví při další zprávě.
-- Panel je „mod“ (TypeScript běžící uvnitř Claude Code), ověřený na Claude Code
-  2.1.332. Kde mody nejsou, panel chybí, ale nadávání (Python hooky) jede dál.
-  Při vývoji přes `--plugin-dir` jde ukládat jen „všude“.
+- Panel je „mod“ (TypeScript běžící uvnitř Claude Code), napsaný a otestovaný
+  proti Claude Code 2.1.332. Kde mody nejsou, panel chybí, ale nadávání
+  (Python hooky) jede dál. Když Claude Code nedá pluginu datovou složku, jde
+  ukládat jen „všude“.
 
 ### Rychlé přepnutí pro projekt
 

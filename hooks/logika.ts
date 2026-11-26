@@ -52,8 +52,9 @@ export function nastavUroven(h: Hodnoty, osa: Osa, uroven: number, stav: Stav): 
   return { ...h, [osa]: Math.max(0, Math.min(maximum, Math.round(uroven))) }
 }
 
+/** Úroveň podle kliknuté buňky: ta, jejíž vykreslený pruh končí nejblíž kliku. */
 export function urovenZKliku(x: number, maximum: number, sirka: number = SIRKA_METRU): number {
-  const uroven = Math.floor((x * (maximum + 1)) / sirka)
+  const uroven = Math.round(((x + 1) * maximum) / sirka)
   return Math.max(0, Math.min(maximum, uroven))
 }
 
@@ -105,15 +106,4 @@ export function globalniZRadku(radky: readonly { key: string; value: unknown }[]
     .filter(r => r.key.startsWith('c-rude.') && typeof r.value === 'string')
     .map(r => `${r.key.slice('c-rude.'.length)}=${r.value as string}`)
     .join(';')
-}
-
-/**
- * Data pluginu z kořene pluginu: …/plugins/cache/<marketplace>/<plugin>/<verze>
- * → …/plugins/data/<plugin>-<marketplace>. Jinak (vývoj přes --plugin-dir) null.
- */
-export function datovaSlozka(root: string): string | null {
-  const m = /^(.*)\/plugins\/cache\/([^/]+)\/([^/]+)\/[^/]+\/?$/.exec(root)
-  if (!m) return null
-  const [, zaklad, marketplace, plugin] = m
-  return `${zaklad}/plugins/data/${plugin}-${marketplace}`
 }
