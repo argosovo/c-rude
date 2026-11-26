@@ -29,13 +29,61 @@ try:
         uloz_oznamenou,
         uloz_stav_session,
     )
-    from pravidla import oslava, oznameni_zmeny, pravidlo_session, pripominka, reakce_na_chybu
+    from doba import je_deploy, obdobi
+    from pravidla import (
+        komentar_deploye,
+        konec_obdobi,
+        oslava,
+        oznameni_zmeny,
+        poznamka_obdobi,
+        pravidlo_session,
+        pripominka,
+        reakce_na_chybu,
+    )
     from pribeh import Serie, je_falesna_chyba, je_slozeny, klic_prikazu, vyhodnot_uspech, zaznamenej_chybu
     from statistika import naplanuj_zminku, nove_odpovedi, pricti_den, vezmi_zminku, zapis_udalost
 
     _MODULY_OK = True
 except Exception:  # hook nesmí spadnout ani na rozbitém souboru
     _MODULY_OK = False
+
+
+def _ted(env: Mapping[str, str]) -> datetime:
+    """Aktuální čas; proměnná CRUDE_TED (ISO) ho přebije, hlavně pro testy."""
+    try:
+        return datetime.fromisoformat(env["CRUDE_TED"])
+    except (KeyError, TypeError, ValueError):
+        return datetime.now()
+
+
+def _obdobi(nalada, data_dir, session, ted: datetime, zmena_nalady: bool) -> Optional[str]:
+    """Poznámka na začátku nebo konci období dne (jednou za období v session)."""
+    if not data_dir or not session:
+        return None
+    stav = nacti_stav_session(data_dir, session)
+    aktualni = obdobi(ted) or ""
+    doba = None if zmena_nalady else stav.get("doba")
+    predchozi = doba.get("obdobi") if isinstance(doba, dict) else None
+    if predchozi == aktualni:
+        return None
+    stav["doba"] = {"obdobi": aktualni}
+    uloz_stav_session(data_dir, session, stav)
+    if aktualni:
+        return poznamka_obdobi(nalada, aktualni, ted)
+    return konec_obdobi(nalada) if predchozi else None
+
+
+def _deploy(nalada, data_dir, session, prikaz, ted: datetime) -> Optional[str]:
+    """Páteční odpolední deploy: jednou za session a den krátký komentář."""
+    if obdobi(ted) != "patecni-odpoledne" or not data_dir or not session or not je_deploy(prikaz):
+        return None
+    stav = nacti_stav_session(data_dir, session)
+    den = ted.date().isoformat()
+    if (stav.get("deploy") or {}).get("den") == den:
+        return None
+    stav["deploy"] = {"den": den}
+    uloz_stav_session(data_dir, session, stav)
+    return komentar_deploye(nalada)
 
 
 # Slovník (nadavky.py) si lidi upravují: překlep v něm nesmí shodit hook.
@@ -115,7 +163,7 @@ def _uspech(nalada, data_dir, session, prikaz, na_pozadi: bool) -> Optional[str]
     return oslava(nalada, _hlaska_oslavy(nalada.sprostost, nalada.humor, data_dir), pokusu)
 
 
-def _spocitej_odpoved(data_dir, session, transcript_path) -> None:
+def _spocitej_odpoved(data_dir, session, transcript_path, ted: datetime) -> None:
     """Stop: spočítá nadávky v Claudově odpovědi a zapíše je do statistiky."""
     from slovnik import spocitej_nadavky
 
@@ -132,7 +180,7 @@ def _spocitej_odpoved(data_dir, session, transcript_path) -> None:
         return
     celkem = sum(slova.values())
     zapis_udalost(data_dir, "nadavky", session=session, slova=slova, celkem=celkem)
-    datum = datetime.now().strftime("%Y-%m-%d")
+    datum = ted.strftime("%Y-%m-%d")
     pred, po, rekord = pricti_den(data_dir, datum, celkem)
     naplanuj_zminku(data_dir, datum, pred, po, rekord)
 
@@ -165,6 +213,7 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
     projekt = env.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or ""
     session = data.get("session_id") or ""
     nalada, _ = spocitej(globalni_z_env(env), nacti_projekt(data_dir, projekt))
+    ted = _ted(env)
 
     if event == "SessionStart":
         uloz_oznamenou(data_dir, session, nalada)
@@ -176,15 +225,21 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
     if event == "UserPromptSubmit":
         casti = []
         oznamena = nacti_oznamenou(data_dir, session)
+        zmena_nalady = False
         if oznamena != nalada:
             if oznamena is not None:
                 casti.append(oznameni_zmeny(nalada))
+                zmena_nalady = True
             uloz_oznamenou(data_dir, session, nalada)
+        if not nalada.vypnuta:
+            o = _bezpecne(_obdobi, nalada, data_dir, session, ted, zmena_nalady)
+            if o:
+                casti.append(o)
         p = pripominka(nalada)
         if p:
             casti.append(p)
         if not nalada.vypnuta:
-            z = _bezpecne(vezmi_zminku, data_dir, datetime.now().strftime("%Y-%m-%d"))
+            z = _bezpecne(vezmi_zminku, data_dir, ted.strftime("%Y-%m-%d"))
             if z:
                 casti.append(z)
         return "\n".join(casti) or None
@@ -209,10 +264,12 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
     if event == "PostToolUse" and tool == "Bash":
         if bash_selhal(data.get("tool_response")):
             return _chyba(nalada, data_dir, session, tool, prikaz, "Ten příkaz asi selhal")
-        return _uspech(nalada, data_dir, session, prikaz, bool(tool_input.get("run_in_background")))
+        d = _bezpecne(_deploy, nalada, data_dir, session, prikaz, ted)
+        o = _uspech(nalada, data_dir, session, prikaz, bool(tool_input.get("run_in_background")))
+        return "\n".join(x for x in (d, o) if x) or None
 
     if event == "Stop":
-        _bezpecne(_spocitej_odpoved, data_dir, session, data.get("transcript_path"))
+        _bezpecne(_spocitej_odpoved, data_dir, session, data.get("transcript_path"), ted)
     return None
 
 

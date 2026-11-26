@@ -281,9 +281,9 @@ def nacti_stav_session(data_dir: Optional[str], session_id: str) -> dict:
     if "sprostost" in data:  # starý plochý formát
         stav["nalada"] = data
         return stav
-    for klic in stav:
-        if isinstance(data.get(klic), dict):
-            stav[klic] = data[klic]
+    for klic, hodnota in data.items():
+        if isinstance(hodnota, dict):  # nalada, serie, stop, doba, deploy, uzivatel…
+            stav[klic] = hodnota
     return stav
 
 

@@ -2,6 +2,7 @@
 """Texty, které plugin c-rude posílá Claudovi, složené podle nálady."""
 import os
 import sys
+from datetime import datetime
 from typing import List, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -142,6 +143,45 @@ def oslava(n: Nalada, hlaska: Optional[str], pokusu: int) -> Optional[str]:
     return (
         f"{uvod}Konečně to prošlo, po {pokusu} pokusech. Krátce to oslav jednou větou "
         f"{styl}, pak pokračuj v práci. ({popis(n)})"
+    )
+
+
+_TONY_OBDOBI = {
+    "noc": "Je {cas} v noci: klidně buď o chlup unavenější a nevrlejší a jednou za čas "
+           "utrousi, že by se mělo jít spát",
+    "pondelni-rano": "Je pondělí ráno ({cas}): klidně buď o chlup rezignovanější, jako by "
+                     "víkend skončil moc brzo",
+    "patecni-odpoledne": "Je pátek odpoledne ({cas}): klidně buď o chlup netrpělivější, "
+                         "myšlenkami u víkendu, a u deploye opatrnější",
+    "vikend": "Je víkend ({cas}): klidně utrousi vtip o tom, že se pracuje o víkendu "
+              "(o situaci, nikdy o člověku)",
+}
+
+
+def poznamka_obdobi(n: Nalada, obdobi: str, ted: datetime) -> Optional[str]:
+    """Jednorázová poznámka o tónu na začátku období dne. Tón platí celé období."""
+    if n.vypnuta or obdobi not in _TONY_OBDOBI:
+        return None
+    ton = _TONY_OBDOBI[obdobi].format(cas=f"{ted.hour}:{ted.minute:02d}")
+    if n.konverzace == "vypnuto":
+        kde = "pro reakce na chyby a oslavy, jinak mluv normálně"
+    else:
+        kde = "pro reakce na chyby a oslavy i v běžné řeči"
+    return f"[c-rude] {ton}. Tón platí {kde}, vždy v mezích nálady. ({popis(n)})"
+
+
+def konec_obdobi(n: Nalada) -> Optional[str]:
+    if n.vypnuta:
+        return None
+    return "[c-rude] Zvláštní denní doba skončila, zpátky k normálnímu tónu."
+
+
+def komentar_deploye(n: Nalada) -> Optional[str]:
+    if n.vypnuta:
+        return None
+    return (
+        "[c-rude] Deploy v pátek odpoledne. Klidně to krátce a vtipně okomentuj (o situaci, "
+        f"ne o člověku), v mezích nálady, pak pokračuj. ({popis(n)})"
     )
 
 

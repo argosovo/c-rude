@@ -30,7 +30,8 @@ def _cisty_env(env: dict | None) -> dict:
         for k, v in os.environ.items()
         if not k.startswith("CLAUDE_PLUGIN_") and k != "CLAUDE_PROJECT_DIR"
     }
-    return {**zaklad, **(env or {})}
+    # neutrální čas (čtvrtek poledne), aby testy nezávisely na tom, kdy běží
+    return {**zaklad, "CRUDE_TED": "2026-11-26T12:00:00", **(env or {})}
 
 
 def run_hook_raw(event: str, vstup: str, env: dict | None = None) -> subprocess.CompletedProcess:
@@ -214,6 +215,49 @@ class PametSession(unittest.TestCase):
         self.assertIsNone(run_hook("PostToolUseFailure", {**FAIL, "cwd": "/q"}, {"CLAUDE_PLUGIN_DATA": self.d}))
 
 
+NOC = {"CRUDE_TED": "2026-11-26T02:13:00"}
+PATEK = {"CRUDE_TED": "2026-11-27T15:00:00"}
+
+
+class DenniDoba(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.env = {"CLAUDE_PLUGIN_DATA": self._tmp.name, "CLAUDE_PROJECT_DIR": "/p"}
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def hook(self, event, data, env=None):
+        return run_hook(event, data, {**self.env, **(env or {})})
+
+    def prompt(self, env=None, s="s1"):
+        return self.hook("UserPromptSubmit", {"session_id": s}, env)
+
+    def test_zacatek_a_konec_obdobi(self):
+        self.assertIn("2:13", ctx_of(self.prompt(NOC)))
+        self.assertIsNone(self.prompt(NOC))
+        self.assertIn("zpátky k normálnímu tónu", ctx_of(self.prompt()))
+        self.assertIsNone(self.prompt())
+
+    def test_zmena_nalady_zrusi_obdobi(self):
+        self.prompt(NOC)
+        ctx = ctx_of(self.prompt({**NOC, **OPT(nalada="hospoda")}))
+        self.assertIn("Nálada se změnila", ctx)
+        self.assertIn("2:13", ctx)
+
+    def test_patecni_deploy(self):
+        self.assertIn("pátek odpoledne", ctx_of(self.hook("PostToolUse", BASH("git push", err=False), PATEK)))
+        self.assertIsNone(self.hook("PostToolUse", BASH("git push", err=False), PATEK))
+        na_pozadi = BASH("./deploy.sh", err=False, s="s2")
+        na_pozadi["tool_input"]["run_in_background"] = True
+        self.assertIn("pátek odpoledne", ctx_of(self.hook("PostToolUse", na_pozadi, PATEK)))
+        self.assertIsNone(self.hook("PostToolUse", BASH("git push", err=False, s="s3")))
+
+    def test_vypnuto_nic(self):
+        self.assertIsNone(self.prompt({**NOC, **OPT(nalada="vypnuto")}))
+        self.assertIsNone(self.hook("PostToolUse", BASH("git push", err=False), {**PATEK, **OPT(nalada="vypnuto")}))
+
+
 class Odolnost(unittest.TestCase):
     """Hook nesmí spadnout, ani když chybí nebo nejdou zapsat data pluginu."""
 
@@ -346,11 +390,8 @@ class PribehSession(unittest.TestCase):
         self.assertEqual([(u["druh"], u["slova"], u["celkem"]) for u in udalosti], [("nadavky", {"kurva": 1}, 1)])
 
     def test_stop_naplanuje_zminku(self):
-        from datetime import date, timedelta
-
-        dnes = date.today().isoformat()
-        pricti_den(self.d, dnes, 9)
-        pricti_den(self.d, (date.today() - timedelta(days=6)).isoformat(), 23)
+        pricti_den(self.d, "2026-11-26", 9)   # hook bere čas z CRUDE_TED (čt 26. 11.)
+        pricti_den(self.d, "2026-11-20", 23)
         cesta = transcript(os.path.join(self.d, "t.jsonl"), "Kurva, kurva.")
         self.hook("Stop", {"session_id": "s1", "transcript_path": cesta})
         self.assertIn("11. nadávka", ctx_of(self.hook("UserPromptSubmit", {"session_id": "s1"})))

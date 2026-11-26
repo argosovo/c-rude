@@ -9,6 +9,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from konfigurace import PROFILY, Nalada  # noqa: E402
 from pravidla import (  # noqa: E402
     POJISTKY,
+    komentar_deploye,
+    konec_obdobi,
+    poznamka_obdobi,
     oslava,
     oznameni_zmeny,
     popis,
@@ -135,6 +138,26 @@ class Oslava(unittest.TestCase):
 
     def test_vypnuto(self):
         self.assertIsNone(oslava(P["vypnuto"], "x", 2))
+
+
+class DenniDoba(unittest.TestCase):
+    def test_poznamka(self):
+        from datetime import datetime
+
+        noc = datetime(2026, 11, 26, 2, 13)
+        r = poznamka_obdobi(P["klasika"], "noc", noc)
+        self.assertIn("2:13", r)
+        self.assertIn("reakce na chyby a oslavy", r)
+        self.assertIn("i v běžné řeči", poznamka_obdobi(P["hospoda"], "noc", noc))
+        self.assertIsNone(poznamka_obdobi(P["vypnuto"], "noc", noc))
+        for o in ("pondelni-rano", "patecni-odpoledne", "vikend"):
+            self.assertTrue(poznamka_obdobi(P["klasika"], o, noc).startswith("[c-rude]"))
+
+    def test_konec_a_deploy(self):
+        self.assertIn("zpátky k normálnímu tónu", konec_obdobi(P["klasika"]))
+        self.assertIn("pátek odpoledne", komentar_deploye(P["klasika"]))
+        self.assertIsNone(konec_obdobi(P["vypnuto"]))
+        self.assertIsNone(komentar_deploye(P["vypnuto"]))
 
 
 class Zminka(unittest.TestCase):
