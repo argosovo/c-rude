@@ -10,7 +10,7 @@ import re
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nadavky import OSLAVY, SKUPINY  # noqa: E402
@@ -37,6 +37,9 @@ _KORENY = tuple((uroven, re.compile(vzor, re.IGNORECASE), nazev) for uroven, vzo
 # Skupiny, které se přednostně berou od 5. chyby v sérii
 REZIGNACE = ("kdyz-uz-to-nejde", "vypovedi", "hyperbola-zkazy")
 REZIGNACE_OD = 5
+
+# Vlastní hlášky uživatele dostávají přednost: zhruba každá třetí, když nějaká sedí.
+VLASTNI_SANCE = 1 / 3
 
 # Kolik hlášek se pošle najednou (1–3), stejně jako dřív
 POCET = (1, 1, 1, 2, 2, 3)
@@ -109,19 +112,35 @@ def vyber_hlasky(sprostost: int, humor: int, rng: Optional[random.Random] = None
     return _losuj(okno(sprostost, humor), rng or random)
 
 
+def _vlastni(vlastni: Sequence[str], strop: int, rng) -> Optional[str]:
+    """Jedna vlastní hláška do stropu sprostosti (se šancí VLASTNI_SANCE), jinak None."""
+    kandidati = [t for t in vlastni if sprostost_textu(t) <= strop]
+    if kandidati and rng.random() < VLASTNI_SANCE:
+        return rng.choice(kandidati)
+    return None
+
+
 def vyber_pro_serii(
-    sprostost: int, humor: int, delka: int, rng: Optional[random.Random] = None
+    sprostost: int, humor: int, delka: int, rng: Optional[random.Random] = None,
+    vlastni: Sequence[str] = (),
 ) -> List[str]:
-    """Hlášky pro N. chybu v sérii: úroveň c−1…c (c roste se sérií), od 5. chyby rezignace."""
+    """Hlášky pro N. chybu v sérii: úroveň c−1…c (c roste se sérií), od 5. chyby rezignace.
+
+    Vlastní hlášky omezuje jen strop c (ne spodek okna).
+    """
     if sprostost <= 0:
         return []
+    rng = rng or random
     c = cilova_sprostost(sprostost, delka)
+    moje = _vlastni(vlastni, c, rng)
+    if moje:
+        return [moje]
     pool = [h for h in _vsechny() if max(0, c - 1) <= h.sprostost <= c and h.humor <= humor]
     if delka >= REZIGNACE_OD:
         rezignace = [h for h in pool if h.skupina in REZIGNACE]
         if rezignace:
             pool = rezignace
-    return _losuj(pool or okno(sprostost, humor), rng or random)
+    return _losuj(pool or okno(sprostost, humor), rng)
 
 
 def okno_oslav(sprostost: int, humor: int) -> List[Hlaska]:
@@ -129,8 +148,15 @@ def okno_oslav(sprostost: int, humor: int) -> List[Hlaska]:
     return [h for h in _vsechny_oslavy() if dolni <= h.sprostost <= sprostost and h.humor <= humor]
 
 
-def vyber_oslavu(sprostost: int, humor: int, rng: Optional[random.Random] = None) -> Optional[str]:
+def vyber_oslavu(
+    sprostost: int, humor: int, rng: Optional[random.Random] = None, vlastni: Sequence[str] = ()
+) -> Optional[str]:
+    """Oslava v okně N−2…N. Vlastní oslavy omezuje jen strop (i S = 0 pro oslavu bez nadávky)."""
+    rng = rng or random
+    moje = _vlastni(vlastni, max(sprostost, 0), rng)
+    if moje:
+        return moje
     if sprostost <= 0:
         return None
     pool = okno_oslav(sprostost, humor)
-    return (rng or random).choice(pool).text if pool else None
+    return rng.choice(pool).text if pool else None

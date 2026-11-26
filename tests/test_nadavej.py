@@ -313,6 +313,12 @@ class PribehSession(unittest.TestCase):
         self.assertEqual(nacti_udalosti(self.d), [])
         self.assertNotIn("za sebou", ctx_of(self.hook("PostToolUseFailure", BASH("pytest"))))
 
+    def test_vlastni_hlaska_se_pouzije(self):
+        with open(os.path.join(self.d, "vlastni-hlasky.txt"), "w", encoding="utf-8") as f:
+            f.write("Vlastní hláška, sakra.\n")
+        kontexty = [ctx_of(self.hook("PostToolUseFailure", BASH("pytest", s=f"v{i}"))) for i in range(30)]
+        self.assertTrue(any(c.startswith("Vlastní hláška, sakra.") for c in kontexty))
+
     def test_jeden_pokus_tichy_reset(self):
         self.hook("PostToolUseFailure", BASH("ls /x"))
         self.assertIsNone(self.hook("PostToolUse", BASH("ls /x", err=False)))

@@ -138,6 +138,28 @@ class VyberProSerii(unittest.TestCase):
         self.assertEqual(vyber_pro_serii(0, 3, 3), [])
 
 
+class VlastniHlasky(unittest.TestCase):
+    def test_zhruba_tretina_vlastnich(self):
+        rng = random.Random(5)
+        v = [vyber_pro_serii(4, 3, 1, rng, vlastni=["Vlastní, sakra."]) for _ in range(300)]
+        self.assertTrue(70 <= sum(x == ["Vlastní, sakra."] for x in v) <= 130)
+
+    def test_jen_strop(self):
+        rng = random.Random(6)
+        v = [vyber_pro_serii(3, 3, 1, rng, vlastni=["Kurva, vlastní."]) for _ in range(100)]
+        self.assertNotIn(["Kurva, vlastní."], v)
+        v = [vyber_pro_serii(4, 0, 1, rng, vlastni=["Vlastní bez nadávky."]) for _ in range(100)]
+        self.assertIn(["Vlastní bez nadávky."], v)
+
+    def test_bez_sprostosti_zadne_vlastni_nadavky(self):
+        self.assertEqual(vyber_pro_serii(0, 3, 1, random.Random(7), vlastni=["Ahoj."]), [])
+
+    def test_vlastni_oslava_i_bez_sprostosti(self):
+        rng = random.Random(8)
+        self.assertIn("Ha!", {vyber_oslavu(0, 3, rng, vlastni=["Ha!"]) for _ in range(50)})
+        self.assertNotIn("Kurva, ha!", {vyber_oslavu(1, 1, rng, vlastni=["Kurva, ha!"]) for _ in range(50)})
+
+
 class Oslavy(unittest.TestCase):
     def test_kazda_nalada_ma_aspon_10_oslav(self):
         for nazev, n in PROFILY.items():

@@ -42,20 +42,30 @@ except Exception:  # hook nesmí spadnout ani na rozbitém souboru
 # Proto se importuje až tady a při chybě se pokračuje bez hlášky.
 
 
-def _hlasky_serie(sprostost: int, humor: int, delka: int) -> list:
+def _moje(data_dir, oslavy: bool) -> list:
+    """Vlastní hlášky uživatele (nadávky, nebo oslavy). Chyba → žádné."""
     try:
-        from slovnik import vyber_pro_serii
+        from vlastni import nacti
 
-        return vyber_pro_serii(sprostost, humor, delka)
+        return nacti(data_dir)[1 if oslavy else 0]
     except Exception:
         return []
 
 
-def _hlaska_oslavy(sprostost: int, humor: int) -> Optional[str]:
+def _hlasky_serie(sprostost: int, humor: int, delka: int, data_dir=None) -> list:
+    try:
+        from slovnik import vyber_pro_serii
+
+        return vyber_pro_serii(sprostost, humor, delka, vlastni=_moje(data_dir, False))
+    except Exception:
+        return []
+
+
+def _hlaska_oslavy(sprostost: int, humor: int, data_dir=None) -> Optional[str]:
     try:
         from slovnik import vyber_oslavu
 
-        return vyber_oslavu(sprostost, humor)
+        return vyber_oslavu(sprostost, humor, vlastni=_moje(data_dir, True))
     except Exception:
         return None
 
@@ -75,7 +85,7 @@ def _chyba(nalada, data_dir, session, tool, prikaz, co_selhalo) -> Optional[str]
     stav["serie"] = serie.do_dict()
     uloz_stav_session(data_dir, session, stav)
     _bezpecne(zapis_udalost, data_dir, "chyba", session=session, tool=tool, klic=klic, serie=serie.delka)
-    hlasky = _hlasky_serie(nalada.sprostost, nalada.humor, serie.delka)
+    hlasky = _hlasky_serie(nalada.sprostost, nalada.humor, serie.delka, data_dir)
     return reakce_na_chybu(nalada, hlasky, co_selhalo, serie.delka)
 
 
@@ -102,7 +112,7 @@ def _uspech(nalada, data_dir, session, prikaz, na_pozadi: bool) -> Optional[str]
     if pokusu < 2:
         return None
     _bezpecne(zapis_udalost, data_dir, "oslava", session=session, klic=klic, pokusu=pokusu)
-    return oslava(nalada, _hlaska_oslavy(nalada.sprostost, nalada.humor), pokusu)
+    return oslava(nalada, _hlaska_oslavy(nalada.sprostost, nalada.humor, data_dir), pokusu)
 
 
 def _spocitej_odpoved(data_dir, session, transcript_path) -> None:
