@@ -9,6 +9,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from pribeh import (  # noqa: E402
     Serie,
     cilova_sprostost,
+    exit_kod,
+    je_falesna_chyba,
     je_slozeny,
     klic_prikazu,
     vyhodnot_uspech,
@@ -50,6 +52,27 @@ class KlicPrikazu(unittest.TestCase):
         ]:
             with self.subTest(prikaz):
                 self.assertEqual(je_slozeny(prikaz), slozeny)
+
+
+class FalesneChyby(unittest.TestCase):
+    def test_grep_a_spol(self):
+        for prikaz, err, ocek in [
+            ("grep -r foo src", "Exit code 1", True),
+            ("cat x | grep foo", "Exit code 1", True),
+            ("grep foo", "Exit code 2\ngrep: x: No such file", False),
+            ("diff a b", "Exit code 1\n< x\n> y", True),
+            ("[ -f x ]", "Exit code 1", True),
+            ("make && grep x y", "Exit code 1", True),
+            ("pytest", "Exit code 1", False),
+            ("grep x", "", False),
+            ("sudo rg foo", "Exit code 1", True),
+        ]:
+            with self.subTest(prikaz):
+                self.assertEqual(je_falesna_chyba(prikaz, err), ocek)
+
+    def test_exit_kod(self):
+        self.assertEqual(exit_kod("Exit code 123\nFile…"), 123)
+        self.assertIsNone(exit_kod("nic"))
 
 
 class SerieChyb(unittest.TestCase):

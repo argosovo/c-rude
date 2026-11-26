@@ -307,6 +307,12 @@ class PribehSession(unittest.TestCase):
         self.assertIsNone(self.hook("PostToolUse", BASH("make 2>&1 | tail", err=False)))
         self.assertIn("po 2 pokusech", ctx_of(self.hook("PostToolUse", BASH("make", err=False))))
 
+    def test_grep_bez_nalezu_neni_chyba(self):
+        grep = {**BASH("grep -r nic ."), "tool_error": "Exit code 1"}
+        self.assertIsNone(self.hook("PostToolUseFailure", grep))
+        self.assertEqual(nacti_udalosti(self.d), [])
+        self.assertNotIn("za sebou", ctx_of(self.hook("PostToolUseFailure", BASH("pytest"))))
+
     def test_jeden_pokus_tichy_reset(self):
         self.hook("PostToolUseFailure", BASH("ls /x"))
         self.assertIsNone(self.hook("PostToolUse", BASH("ls /x", err=False)))

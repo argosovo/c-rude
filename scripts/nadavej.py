@@ -30,7 +30,7 @@ try:
         uloz_stav_session,
     )
     from pravidla import oslava, oznameni_zmeny, pravidlo_session, pripominka, reakce_na_chybu
-    from pribeh import Serie, je_slozeny, klic_prikazu, vyhodnot_uspech, zaznamenej_chybu
+    from pribeh import Serie, je_falesna_chyba, je_slozeny, klic_prikazu, vyhodnot_uspech, zaznamenej_chybu
     from statistika import naplanuj_zminku, nove_odpovedi, pricti_den, vezmi_zminku, zapis_udalost
 
     _MODULY_OK = True
@@ -189,7 +189,10 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
         prikaz = str(tool_input.get("command") or "")
 
     if event == "PostToolUseFailure":
-        err = str(data.get("tool_error") or data.get("error") or "")[:200]
+        cela_chyba = str(data.get("tool_error") or data.get("error") or "")
+        if prikaz is not None and je_falesna_chyba(prikaz, cela_chyba):
+            return None  # grep nic nenašel, diff našel rozdíl… to není chyba
+        err = cela_chyba[:200]
         co_selhalo = f"Tool {tool} selhal" + (f": {err}" if err else "")
         return _chyba(nalada, data_dir, session, tool, prikaz, co_selhalo)
 

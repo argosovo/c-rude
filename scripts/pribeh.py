@@ -19,6 +19,9 @@ SPOUSTECE = {"npm", "pnpm", "yarn", "bun", "cargo", "go", "make", "git", "docker
 SPOUSTECE_RUN = {"npm", "pnpm", "yarn", "bun"}
 INTERPRETY = {"python", "python3", "node", "bash", "sh"}
 PREFIXY = {"sudo", "env", "time", "nice"}
+# Programy, u kterých exit kód 1 neznamená chybu: grep nic nenašel, diff našel
+# rozdíl, test vyšel „ne“. Skutečná chyba je u nich exit kód 2 a víc.
+NENI_CHYBA_PRI_1 = {"grep", "egrep", "fgrep", "rg", "ag", "ack", "diff", "cmp", "test", "[", "[[", "pgrep"}
 _PRIRAZENI = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
 
 
@@ -66,14 +69,18 @@ def je_slozeny(prikaz: str) -> bool:
     return ok and any(t in SLOZENE for t in _bez_cd(tokeny))
 
 
-def klic_prikazu(prikaz: str) -> str:
-    tokeny, _ = _tokeny(prikaz)
-    segment = []
-    for t in _bez_cd(tokeny):
+def _segmenty(tokeny: List[str]) -> List[List[str]]:
+    segmenty: List[List[str]] = [[]]
+    for t in tokeny:
         if t in ODDELOVACE:
-            break
-        segment.append(t)
+            segmenty.append([])
+        else:
+            segmenty[-1].append(t)
+    return [s for s in segmenty if s]
 
+
+def _bez_prefixu(segment: List[str]) -> List[str]:
+    """Bez úvodních VAR=…, sudo, env, time, nice a timeout N."""
     i = 0
     while i < len(segment):
         t = segment[i]
@@ -90,7 +97,13 @@ def klic_prikazu(prikaz: str) -> str:
             i += 1  # délka
         else:
             break
-    segment = segment[i:]
+    return segment[i:]
+
+
+def klic_prikazu(prikaz: str) -> str:
+    tokeny, _ = _tokeny(prikaz)
+    segmenty = _segmenty(_bez_cd(tokeny))
+    segment = _bez_prefixu(segmenty[0]) if segmenty else []
     if not segment:
         return ""
 
@@ -110,6 +123,24 @@ def klic_prikazu(prikaz: str) -> str:
                 return f"{program} {arg}"
         return program
     return program
+
+
+def posledni_program(prikaz: str) -> str:
+    """Program posledního segmentu (za poslední rourou nebo oddělovačem), bez cesty."""
+    tokeny, _ = _tokeny(prikaz)
+    segmenty = _segmenty(tokeny)
+    segment = _bez_prefixu(segmenty[-1]) if segmenty else []
+    return os.path.basename(segment[0]) if segment else ""
+
+
+def exit_kod(tool_error: str) -> Optional[int]:
+    m = re.match(r"\s*Exit code (\d+)", tool_error or "")
+    return int(m.group(1)) if m else None
+
+
+def je_falesna_chyba(prikaz: str, tool_error: str) -> bool:
+    """Exit kód 1 u grep, diff, test a spol. není chyba."""
+    return exit_kod(tool_error) == 1 and posledni_program(prikaz) in NENI_CHYBA_PRI_1
 
 
 def zaznamenej_chybu(s: Serie, klic: Optional[str], ted: float) -> Serie:
