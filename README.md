@@ -80,14 +80,28 @@ ubere.
 ### Výchozí nálada pro všechno
 
 V Claude Code: `/plugin configure c-rude@c-rude` (dialog se ukáže i při instalaci
-přes `/plugin`). Vybereš náladu a případně doladíš jednotlivé osy; „podle nálady“
-znamená, že se osa vezme z nálady.
+přes `/plugin`), nebo řádky c-rude v `/config`. Vybereš náladu a případně doladíš
+jednotlivé osy; „podle nálady“ znamená, že se osa vezme z nálady. Každá úroveň má
+u sebe metr a popis, šipkami se mezi nimi přepíná:
+
+```text
+Sprostost
+    ▯▯▯▯ 0 – žádná
+    ▮▯▯▯ 1 – slušná (sakra, krucinál)
+  › ▮▮▯▯ 2 – peprná (do prdele, ty vole)
+    ▮▮▮▯ 3 – sprostá (kurva)
+    ▮▮▮▮ 4 – vulgární
+```
 
 Z příkazové řádky (`claude plugin install` se na nastavení sám neptá):
 
 ```bash
-claude plugin install c-rude@c-rude --scope user --config nalada=slusny
+claude plugin install c-rude@c-rude --scope user --config "nalada=slusny – sakra, krucinál"
 ```
+
+**Po aktualizaci z verze 1.4 a starší:** dřív se ukládaly holé hodnoty (`hospoda`,
+`3`). Plugin jim rozumí dál, ale kdyby je dialog ukazoval divně, stačí je v
+`/plugin configure` vybrat znovu.
 
 ### Rychlé přepnutí pro projekt
 
@@ -137,7 +151,7 @@ středníkem (`pytest | tail`) se neslaví: jeho výsledek o testech nic neřík
 Dnes     12 nadávek (5× prdel, 3× kurva, 2× sakra), 9 chyb, 2 oslavy
          nejdelší série: 5 chyb (pytest, 14:20) · nejdéle bez chyby 47 min
 Týden    58 nadávek, 41 chyb, 9 oslav
-Celkem   312 nadávek od 26. 11. · nejsprostší den: út 2. 12. (31)
+Celkem   312 nadávek od 26. 11. · nejsprostší den: út 2. 12. (31) · ty: 17 nadávek
 ```
 
 Počítají se skutečné nadávky v Claudových odpovědích (bez bloků kódu), chyby,
@@ -145,6 +159,61 @@ oslavy a série. U kulatého čísla (10, 25, 50, 100, …) nebo denního rekord
 Claude jednou zmíní sám. Statistika je **jen tvoje**: leží v datech pluginu
 (`~/.claude/plugins/data/…/statistika/`) a nikam se neposílá. S náladou `vypnuto`
 se nic nezapisuje. Smazání: `/c-rude:skore smaz` (Claude se nejdřív zeptá).
+
+## Drobnosti
+
+### Když nadáváš ty
+
+Claude zareaguje, nanejvýš jednou za 5 zpráv. Text v uvozovkách, v kódu a citace
+(`> …`) se nepočítají, stejně jako příkazy začínající `/`, takže můžeš klidně
+psát hlášky do slovníku. Styl se nastaví v `/plugin configure` (Reakce na tvoje
+nadávky) nebo pro projekt:
+
+| styl | co dělá |
+|---|---|
+| `podle-situace` (výchozí) | nadáváš na Clauda → kajícník, na nástroj nebo situaci → parťák |
+| `kajicnik` | vezme vinu na sebe („Máš pravdu, kurva, to jsem zvoral já.“) |
+| `partak` | přidá se („Jo, ten Docker je fakt na hovno.“) |
+| `uklidnovac` | uklidní, bez nadávek („Dýchej. Já to spravím.“) |
+| `vypnuto` | nereaguje (do skóre se dál počítá) |
+
+```text
+/c-rude:nalada reakce=partak
+```
+
+Reakce nikdy nemíří na tebe a nepřekročí sprostost nálady. Tvoje nadávky
+`/c-rude:skore` ukáže zvlášť („ty: 17 nadávek“).
+
+### Denní doba
+
+| období | kdy | tón |
+|---|---|---|
+| noc | 23–5 | unavenější, nevrlejší, občas „mělo by se jít spát“ |
+| pondělní ráno | po 5–11 | rezignovaný |
+| páteční odpoledne | pá 13–23 | netrpělivý; po deployi (`git push`, `deploy`, `kubectl apply`…) suchý komentář |
+| víkend | so–ne 5–23 | vtip o práci o víkendu |
+
+Na začátku období přijde jedna poznámka, na konci „zpátky k normálu“. Tón
+zabarví reakce na chyby a oslavy, běžnou řeč jen se zapnutou konverzací.
+
+### Vlastní hlášky
+
+```text
+/c-rude:hlasky                                   # seznam a cesta k souboru
+/c-rude:hlasky pridej Kurva, zase ten Docker.
+/c-rude:hlasky pridej oslava Ha! Docker poražen.
+/c-rude:hlasky smaz 3
+```
+
+Hlášky leží v `~/.claude/plugins/data/…/vlastni-hlasky.txt` (co řádek, to
+hláška, oslavy s prefixem `oslava:`, `#` je komentář) a jdou upravit i ručně.
+Sprostost se jim určí sama, zhruba každá třetí nadávka nebo oslava pak bude
+tvoje (pokud sedí na náladu). Hlášky mířící na lidi Claude nepřidá.
+
+### `grep` a spol.
+
+`grep`/`rg` bez nálezu, `diff`/`cmp` s rozdílem nebo `test`/`[` s výsledkem „ne“
+končí kódem 1, ale nejsou to chyby: plugin na ně nenadává a nepočítá je.
 
 ## Jak to funguje
 
