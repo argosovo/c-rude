@@ -11,6 +11,7 @@ type Lokalni = { vybrany: number }
 
 const NAZVY: Record<Radek, string> = {
   nalada: 'Nálada', sprostost: 'Sprostost', ironie: 'Ironie', humor: 'Humor', konverzace: 'Konverzace', reakce: 'Reakce',
+  hlas: 'Hlas',
 }
 const SIRKA_NAZVU = 11
 const ODSAZENI = 2 + SIRKA_NAZVU // „› “ + název: tady začíná metr nebo ‹ hodnota ›

@@ -40,23 +40,28 @@ test('změna nálady nastaví osy profilu, osa se označí jako upravená', asyn
   expect(zmen(zHodnot(STAV, 'vsude'), 'nalada', -1, STAV).nalada).toBe('slusny')
   expect(zmen(zHodnot(STAV, 'vsude'), 'reakce', -1, STAV).reakce).toBe('vypnuto')
   expect(zmen(zHodnot(STAV, 'vsude'), 'konverzace', 1, STAV).konverzace).toBe('bez-nadavek')
+  expect(zmen(zHodnot(STAV, 'vsude'), 'hlas', 1, STAV).hlas).toBe('nahodny')
+  expect(zmen(zHodnot(STAV, 'vsude'), 'hlas', -1, STAV).hlas).toBe('filozof')
+  expect(upraveno(zmen(zHodnot(STAV, 'vsude'), 'hlas', 1, STAV), STAV, 'hlas')).toBe(false)
 })
 
 test('data k uložení', async () => {
   let h = zmen(zHodnot(STAV, 'vsude'), 'nalada', 1, STAV)
   h = zmen(h, 'ironie', 1, STAV)
-  expect(proProjekt(h, STAV)).toEqual({ nalada: 'kamarad', ironie: '3', reakce: 'podle-situace' })
+  expect(proProjekt(h, STAV)).toEqual({ nalada: 'kamarad', ironie: '3', reakce: 'podle-situace', hlas: 'zadny' })
   const vsude = proVsude(h, STAV)
   expect(vsude).toContainEqual({ key: 'c-rude.ironie', value: '▮▮▮ 3 – jedovatá' })
   expect(vsude).toContainEqual({ key: 'c-rude.sprostost', value: 'podle nálady' })
   expect(vsude).toContainEqual({ key: 'c-rude.nalada', value: 'kamarad – ironie a humor, nadávky jen při chybách' })
   expect(vsude).toContainEqual({ key: 'c-rude.reakce', value: 'podle-situace – kajícník nebo parťák' })
-  expect(vsude.length).toBe(6)
+  expect(vsude).toContainEqual({ key: 'c-rude.hlas', value: 'zadny – normální čeština' })
+  expect(vsude.length).toBe(7)
 })
 
 test('popisky a nastavení pluginu', async () => {
   expect(popisekBezMetru(STAV, 'sprostost', 3)).toBe('sprostá (kurva)')
   expect(popisekBezMetru(STAV, 'nalada', 'hospoda')).toBe('sprostě i v řeči')
+  expect(popisekBezMetru(STAV, 'hlas', 'ostrava')).toBe('po ostravsku – kaj, šak, fajne, synku')
   expect(
     globalniZRadku([
       { key: 'c-rude.nalada', value: 'hospoda – sprostě i v řeči' },

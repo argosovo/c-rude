@@ -47,6 +47,9 @@ class Panel(unittest.TestCase):
         self.assertEqual(s["reakce_moznosti"][0], "podle-situace")
         self.assertEqual(s["konverzace"], ["vypnuto", "bez-nadavek", "naplno"])
         self.assertEqual(s["vsude"]["reakce"], "podle-situace")
+        self.assertEqual(s["vsude"]["hlas"], "zadny")
+        self.assertEqual(s["vsude"]["zdroj_hlasu"], "výchozí")
+        self.assertEqual(s["hlas_moznosti"][:3], ["zadny", "nahodny", "ostrava"])
 
     def test_uloz_projekt_nahradi_vrstvu(self):
         s = self.uloz({"nalada": "slusny", "ironie": "3", "reakce": "partak"})
@@ -55,6 +58,7 @@ class Panel(unittest.TestCase):
         self.assertEqual(s["projekt"]["nalada"]["ironie"], 3)
         self.assertEqual(s["projekt"]["reakce"], "partak")
         self.assertEqual(s["vsude"]["nalada"]["nazev"], "klasika")
+        self.assertEqual(self.uloz({"hlas": "ostrava"})["projekt"]["hlas"], "ostrava")
         self.assertEqual(self.uloz({"ironie": "1"})["vrstva_projektu"], {"ironie": "1"})
         self.assertEqual(self.uloz({})["vrstva_projektu"], {})
 

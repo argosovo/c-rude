@@ -30,6 +30,7 @@ from konfigurace import (  # noqa: E402
     normalizuj_hodnotu,
     smaz_projekt,
     spocitej,
+    spocitej_hlas,
     spocitej_reakci,
     uloz_projekt,
 )
@@ -47,7 +48,11 @@ class ChybaProstredi(Exception):
 def _cil(globalni: dict, projekt: dict) -> dict:
     n, zdroje = spocitej(globalni, projekt)
     reakce, zdroj_reakce = spocitej_reakci(globalni, projekt)
-    return {"nalada": asdict(n), "zdroje": zdroje, "reakce": reakce, "zdroj_reakce": zdroj_reakce}
+    hlas, zdroj_hlasu = spocitej_hlas(globalni, projekt)
+    return {
+        "nalada": asdict(n), "zdroje": zdroje, "reakce": reakce, "zdroj_reakce": zdroj_reakce,
+        "hlas": hlas, "zdroj_hlasu": zdroj_hlasu,
+    }
 
 
 def stav(globalni_text: Optional[str], data: Optional[str], projekt: str) -> dict:
@@ -68,6 +73,7 @@ def stav(globalni_text: Optional[str], data: Optional[str], projekt: str) -> dic
         "maxima": MAXIMA,
         "konverzace": list(KONVERZACE),
         "reakce_moznosti": list(REAKCE),
+        "hlas_moznosti": list(POPISKY["hlas"]),
     }
 
 

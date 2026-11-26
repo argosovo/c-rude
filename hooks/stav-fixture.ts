@@ -18,7 +18,9 @@ export const STAV: Stav = {
       "konverzace": "výchozí"
     },
     "reakce": "podle-situace",
-    "zdroj_reakce": "výchozí"
+    "zdroj_reakce": "výchozí",
+    "hlas": "zadny",
+    "zdroj_hlasu": "výchozí"
   },
   "vsude": {
     "nalada": {
@@ -35,7 +37,9 @@ export const STAV: Stav = {
       "konverzace": "výchozí"
     },
     "reakce": "podle-situace",
-    "zdroj_reakce": "výchozí"
+    "zdroj_reakce": "výchozí",
+    "hlas": "zadny",
+    "zdroj_hlasu": "výchozí"
   },
   "vrstva_projektu": {},
   "ma_projekt": false,
@@ -150,5 +154,19 @@ export const STAV: Stav = {
     "partak",
     "uklidnovac",
     "vypnuto"
+  ],
+  "hlas_moznosti": [
+    "zadny",
+    "nahodny",
+    "ostrava",
+    "podkrkonosi",
+    "hradec",
+    "brno",
+    "plzen",
+    "hana",
+    "mistr",
+    "urednik",
+    "babicka",
+    "filozof"
   ]
 }

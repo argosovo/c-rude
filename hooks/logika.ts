@@ -6,7 +6,7 @@ import type { Cil, Hodnoty, Osa, Profil, Radek, Stav, StavCile } from '../types'
 
 export type { Cil, Hodnoty, Osa, Profil, Radek, Stav, StavCile }
 
-export const RADKY: readonly Radek[] = ['nalada', 'sprostost', 'ironie', 'humor', 'konverzace', 'reakce']
+export const RADKY: readonly Radek[] = ['nalada', 'sprostost', 'ironie', 'humor', 'konverzace', 'reakce', 'hlas']
 export const OSY: readonly Osa[] = ['sprostost', 'ironie', 'humor']
 export const SIRKA_METRU = 20
 
@@ -19,6 +19,7 @@ export function zHodnot(stav: Stav, cil: Cil): Hodnoty {
     humor: c.nalada.humor,
     konverzace: c.nalada.konverzace,
     reakce: c.reakce,
+    hlas: c.hlas,
   }
 }
 
@@ -42,6 +43,8 @@ export function zmen(h: Hodnoty, radek: Radek, smer: -1 | 1, stav: Stav): Hodnot
       return { ...h, konverzace: dalsi(stav.konverzace, h.konverzace, smer) }
     case 'reakce':
       return { ...h, reakce: dalsi(stav.reakce_moznosti, h.reakce, smer) }
+    case 'hlas':
+      return { ...h, hlas: dalsi(stav.hlas_moznosti, h.hlas, smer) }
     default:
       return nastavUroven(h, radek, h[radek] + smer, stav)
   }
@@ -65,7 +68,7 @@ export function metr(uroven: number, maximum: number, sirka: number = SIRKA_METR
 
 export function upraveno(h: Hodnoty, stav: Stav, radek: Radek): boolean {
   const p = stav.profily[h.nalada]
-  if (!p || radek === 'nalada' || radek === 'reakce') return false
+  if (!p || radek === 'nalada' || radek === 'reakce' || radek === 'hlas') return false
   return h[radek] !== p[radek]
 }
 
@@ -83,6 +86,7 @@ export function proProjekt(h: Hodnoty, stav: Stav): Record<string, string> {
     if (upraveno(h, stav, radek)) vrstva[radek] = String(h[radek])
   }
   vrstva.reakce = h.reakce
+  vrstva.hlas = h.hlas
   return vrstva
 }
 
@@ -97,6 +101,7 @@ export function proVsude(h: Hodnoty, stav: Stav): { key: string; value: string }
     })
   }
   radky.push({ key: 'c-rude.reakce', value: popisek('reakce', h.reakce) })
+  radky.push({ key: 'c-rude.hlas', value: popisek('hlas', h.hlas) })
   return radky
 }
 

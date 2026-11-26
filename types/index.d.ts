@@ -3,7 +3,7 @@
 
 export type Cil = 'projekt' | 'vsude'
 export type Osa = 'sprostost' | 'ironie' | 'humor'
-export type Radek = 'nalada' | Osa | 'konverzace' | 'reakce'
+export type Radek = 'nalada' | Osa | 'konverzace' | 'reakce' | 'hlas'
 
 export type Hodnoty = {
   nalada: string
@@ -12,6 +12,7 @@ export type Hodnoty = {
   humor: number
   konverzace: string
   reakce: string
+  hlas: string
 }
 
 export type Profil = { sprostost: number; ironie: number; humor: number; konverzace: string }
@@ -21,6 +22,8 @@ export type StavCile = {
   zdroje: Record<string, string>
   reakce: string
   zdroj_reakce: string
+  hlas: string
+  zdroj_hlasu: string
 }
 
 /** Výstup `python3 scripts/panel.py stav`. */
@@ -36,6 +39,7 @@ export type Stav = {
   maxima: Record<Osa, number>
   konverzace: string[]
   reakce_moznosti: string[]
+  hlas_moznosti: string[]
 }
 
 /** Stav panelu v hooks modulu (hooks/register.tsx). */

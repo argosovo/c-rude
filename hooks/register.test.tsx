@@ -88,7 +88,7 @@ test('uložení „všude“ zapíše jen změněné řádky', async ($, on) => 
   const ui = await otevri($)
   await ui.press({ key: 'uloz' })
   expect(z.nastaveni.map(n => n.key)).toEqual([
-    'c-rude.sprostost', 'c-rude.ironie', 'c-rude.humor', 'c-rude.konverzace', 'c-rude.reakce',
+    'c-rude.sprostost', 'c-rude.ironie', 'c-rude.humor', 'c-rude.konverzace', 'c-rude.reakce', 'c-rude.hlas',
   ])
   await ui.unmount()
 })
