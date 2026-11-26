@@ -23,7 +23,7 @@ Aktualizace na novou verzi:
 
 ```bash
 claude plugin marketplace update c-rude
-claude plugin uninstall c-rude@c-rude && claude plugin install c-rude@c-rude --scope user
+claude plugin update c-rude@c-rude
 ```
 
 ### Ze zipu
@@ -128,7 +128,7 @@ Po úpravě slovníku zvedni `version` v `.claude-plugin/plugin.json` a plugin
 přeinstaluj (Claude Code používá kopii z cache):
 
 ```bash
-claude plugin uninstall c-rude@c-rude && claude plugin install c-rude@c-rude --scope user
+claude plugin update c-rude@c-rude
 ```
 
 ## Vývoj

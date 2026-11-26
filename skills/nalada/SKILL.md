@@ -8,7 +8,7 @@ allowed-tools: Bash(python3 ${CLAUDE_PLUGIN_ROOT}/scripts/nalada.py *)
 Spusť přesně tenhle příkaz (argumenty na konci nech, jak jsou):
 
 ```bash
-python3 ${CLAUDE_PLUGIN_ROOT}/scripts/nalada.py --data "${CLAUDE_PLUGIN_DATA}" --projekt "${CLAUDE_PROJECT_DIR}" --session "${CLAUDE_SESSION_ID}" --globalni "nalada=${user_config.nalada};sprostost=${user_config.sprostost};ironie=${user_config.ironie};humor=${user_config.humor};konverzace=${user_config.konverzace}" $ARGUMENTS
+python3 ${CLAUDE_PLUGIN_ROOT}/scripts/nalada.py --data "${CLAUDE_PLUGIN_DATA}" --projekt "${CLAUDE_PROJECT_DIR}" --session "${CLAUDE_SESSION_ID}" --globalni 'nalada=${user_config.nalada};sprostost=${user_config.sprostost};ironie=${user_config.ironie};humor=${user_config.humor};konverzace=${user_config.konverzace}' $ARGUMENTS
 ```
 
 - Když uživatel náladu popsal slovy a argumenty chybí, převeď to na argument:

@@ -41,6 +41,11 @@ class Hlasky(unittest.TestCase):
     def test_urovne_v_rozsahu(self):
         self.assertTrue(all(0 <= x.sprostost <= 4 and 0 <= x.humor <= 3 for x in vsechny_hlasky()))
 
+    def test_zadne_vtipy_na_uzivatele(self):
+        # „problém je mezi židlí a klávesnicí“ je klasický vtip na uživatele
+        zakazane = ("u klávesnice", "mezi židlí")
+        self.assertEqual([x.text for x in vsechny_hlasky() if any(z in x.text.lower() for z in zakazane)], [])
+
     def test_klasika_ma_skoro_vsechno(self):
         self.assertGreaterEqual(len(okno(4, 3)), 500)
 

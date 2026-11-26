@@ -16,16 +16,30 @@ import sys
 from typing import Mapping, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from konfigurace import (  # noqa: E402
-    globalni_z_env,
-    nacti_oznamenou,
-    nacti_projekt,
-    spocitej,
-    uklid_sessions,
-    uloz_oznamenou,
-)
-from pravidla import oznameni_zmeny, pravidlo_session, pripominka, reakce_na_chybu  # noqa: E402
-from slovnik import vyber_hlasky  # noqa: E402
+try:
+    from konfigurace import (
+        globalni_z_env,
+        nacti_oznamenou,
+        nacti_projekt,
+        spocitej,
+        uklid_sessions,
+        uloz_oznamenou,
+    )
+    from pravidla import oznameni_zmeny, pravidlo_session, pripominka, reakce_na_chybu
+
+    _MODULY_OK = True
+except Exception:  # hook nesmí spadnout ani na rozbitém souboru
+    _MODULY_OK = False
+
+
+def _hlasky(sprostost: int, humor: int) -> list:
+    """Hlášky ze slovníku. Překlep v nadavky.py nesmí shodit hook – pak bez hlášky."""
+    try:
+        from slovnik import vyber_hlasky
+
+        return vyber_hlasky(sprostost, humor)
+    except Exception:
+        return []
 
 
 def bash_selhal(resp) -> bool:
@@ -77,18 +91,20 @@ def obsluz(event: str, data: dict, env: Mapping[str, str]) -> Optional[str]:
     if event == "PostToolUseFailure":
         err = str(data.get("tool_error") or data.get("error") or "")[:200]
         co_selhalo = f"Tool {data.get('tool_name', '?')} selhal" + (f": {err}" if err else "")
-        return reakce_na_chybu(nalada, vyber_hlasky(nalada.sprostost, nalada.humor), co_selhalo)
+        return reakce_na_chybu(nalada, _hlasky(nalada.sprostost, nalada.humor), co_selhalo)
 
     if event == "PostToolUse":
         if data.get("tool_name") == "Bash" and bash_selhal(data.get("tool_response")):
             return reakce_na_chybu(
-                nalada, vyber_hlasky(nalada.sprostost, nalada.humor), "Ten příkaz asi selhal"
+                nalada, _hlasky(nalada.sprostost, nalada.humor), "Ten příkaz asi selhal"
             )
     return None
 
 
 def main() -> int:
     event = sys.argv[1] if len(sys.argv) > 1 else "PostToolUseFailure"
+    if not _MODULY_OK:
+        return 0
     try:
         try:
             data = json.load(sys.stdin)

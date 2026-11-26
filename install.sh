@@ -9,8 +9,12 @@ command -v claude >/dev/null || { echo "Chybí příkaz 'claude' (Claude Code CL
 command -v python3 >/dev/null || { echo "Chybí python3, plugin ho potřebuje."; exit 1; }
 
 claude plugin marketplace add "$DIR" || true   # už může být přidaný
-claude plugin uninstall c-rude@c-rude >/dev/null 2>&1 || true
-claude plugin install c-rude@c-rude --scope user
+# Aktualizace přes `update`: `uninstall` by smazal uloženou náladu a statistiky.
+if claude plugin list 2>/dev/null | grep -q "c-rude@c-rude"; then
+  claude plugin update c-rude@c-rude
+else
+  claude plugin install c-rude@c-rude --scope user
+fi
 
 echo
 echo "Hotovo. Spusť nový Claude Code a zkus mu zadat něco, co selže."

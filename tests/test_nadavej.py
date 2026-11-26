@@ -231,5 +231,32 @@ class Odolnost(unittest.TestCase):
         self.assertEqual(run_hook_raw("UserPromptSubmit", "{nesmysl").stdout, "")
 
 
+class RozbityslovnikNespadne(unittest.TestCase):
+    """Překlep v nadavky.py (lidi si tam přidávají hlášky) nesmí shodit hooky."""
+
+    def test_syntakticka_chyba_ve_slovniku(self):
+        import shutil
+
+        with tempfile.TemporaryDirectory() as d:
+            kopie = os.path.join(d, "scripts")
+            shutil.copytree(os.path.join(os.path.dirname(SCRIPT)), kopie)
+            with open(os.path.join(kopie, "nadavky.py"), "a", encoding="utf-8") as f:
+                f.write('\n"Kurva, zapomněl jsem čárku" "a uvozovku\n')
+            skript = os.path.join(kopie, "nadavej.py")
+            for event, data in (
+                ("SessionStart", {}),
+                ("UserPromptSubmit", {"session_id": "s1"}),
+                ("PostToolUseFailure", FAIL),
+            ):
+                with self.subTest(event):
+                    proc = subprocess.run(
+                        [sys.executable, skript, event], input=json.dumps(data),
+                        capture_output=True, text=True, env=_cisty_env(None),
+                    )
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    if event == "SessionStart":
+                        self.assertIn("PRAVIDLO CHOVÁNÍ", proc.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

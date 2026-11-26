@@ -761,7 +761,7 @@ SKUPINY = {
         "Hovno, ne výsledek. Jedeme znovu.",
         "Ty vole, spravuju to jak mechanik v boxerských rukavicích.",
         "Do prdele, tohle by nevymyslel ani zlý sen.",
-        "Ty vole, chybu jsem našel. Seděla u klávesnice. Byl jsem to já.",
+        "Ty vole, chybu jsem našel. Byl jsem to já. Zase.",
         "To je v prdeli jak mravenec v kaluži.",
         "Hovno, já se z toho asi poseru.",
         "Ty vole, tak to jsem nedal.",
