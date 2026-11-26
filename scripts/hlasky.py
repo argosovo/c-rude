@@ -59,7 +59,11 @@ def main(argv: List[str]) -> int:
     try:
         if akce == "pridej":
             oslava = bool(zbytek) and zbytek[0] == "oslava"
-            text = " ".join(zbytek[1:] if oslava else zbytek)
+            text = " ".join(zbytek[1:] if oslava else zbytek).strip()
+            if len(text) >= 2 and text[0] == text[-1] and text[0] in "\"'„“":
+                text = text[1:-1]  # okolní uvozovky navíc
+            elif len(text) >= 2 and text[0] == "„" and text[-1] == "“":
+                text = text[1:-1]
             pridej(data, text, oslava=oslava)
             print(f"Přidáno{' (oslava)' if oslava else ''}: {text.strip()}")
         else:

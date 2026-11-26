@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from pribeh import _bez_cd, _bez_prefixu, _segmenty, _tokeny, klic_prikazu  # noqa: E402
+from pribeh import _bez_cd, _bez_prefixu, _segmenty, _tokeny  # noqa: E402
 
 DEPLOY_KLICE = {
     "git push", "npm publish", "docker push", "kubectl apply", "helm upgrade", "helm install",
@@ -28,17 +28,22 @@ def obdobi(ted: datetime) -> Optional[str]:
     return None
 
 
+# Programy, u kterých slovo „deploy“ v argumentech není deploy (výpis, hledání…)
+NE_DEPLOY = {"echo", "printf", "cat", "less", "more", "head", "tail", "grep", "rg", "ls", "vim", "nano", "code"}
+
+
 def je_deploy(prikaz: str) -> bool:
-    """Deploy: první dvě slova (`kubectl apply`) nebo klíč příkazu v DEPLOY_KLICE,
-    nebo slovo „deploy“ v klíči (`npm run deploy`) či v názvu programu (`./deploy.sh`)."""
-    klic = klic_prikazu(prikaz)
+    """Deploy kdekoliv v příkazu (`git commit … && git push`): první dvě slova segmentu
+    v DEPLOY_KLICE, „deploy“ v názvu programu (`./deploy.sh`), nebo slovo `deploy`
+    mezi prvními argumenty (`npm run deploy`, `vercel deploy`, `npx wrangler deploy`)."""
     tokeny, _ = _tokeny(prikaz)
-    segmenty = _segmenty(_bez_cd(tokeny))
-    segment = _bez_prefixu(segmenty[0]) if segmenty else []
-    if not segment:
-        return False
-    prvni_dve = " ".join([os.path.basename(segment[0])] + segment[1:2])
-    return (
-        prvni_dve in DEPLOY_KLICE or klic in DEPLOY_KLICE or "deploy" in klic
-        or "deploy" in os.path.basename(segment[0])
-    )
+    for segment in _segmenty(_bez_cd(tokeny)):
+        segment = _bez_prefixu(segment)
+        if not segment:
+            continue
+        program = os.path.basename(segment[0])
+        if " ".join([program] + segment[1:2]) in DEPLOY_KLICE or "deploy" in program:
+            return True
+        if program not in NE_DEPLOY and "deploy" in segment[1:3]:
+            return True
+    return False

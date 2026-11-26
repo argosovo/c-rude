@@ -101,7 +101,9 @@ claude plugin install c-rude@c-rude --scope user --config "nalada=slusny – sak
 
 **Po aktualizaci z verze 1.4 a starší:** dřív se ukládaly holé hodnoty (`hospoda`,
 `3`). Plugin jim rozumí dál, ale kdyby je dialog ukazoval divně, stačí je v
-`/plugin configure` vybrat znovu.
+`/plugin configure` vybrat znovu. Po aktualizaci si raději ověř `/c-rude:nalada`,
+jestli platí nálada, kterou chceš (kdyby Claude Code starou hodnotu zahodil,
+platila by výchozí `klasika`).
 
 ### Rychlé přepnutí pro projekt
 

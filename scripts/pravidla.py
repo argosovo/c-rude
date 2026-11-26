@@ -206,7 +206,9 @@ def reakce_na_uzivatele(n: Nalada, styl: str) -> Optional[str]:
         strop = f"nadávky nanejvýš takhle: {POPIS_SPROSTOSTI[n.sprostost]}"
     return (
         "[c-rude] Uživatel nadává. Zareaguj na to krátce na začátku odpovědi (jednou větou), "
-        f"pak normálně odpověz. {_STYLY_REAKCE[styl]} Strop: {strop}. Míř jen na sebe, "
+        f"pak normálně odpověz. {_STYLY_REAKCE[styl]} Když nadávka vyjadřuje radost nebo "
+        "překvapení (něco se povedlo), přidej se k radosti místo omluvy či uklidňování. "
+        f"Strop: {strop}. Míř jen na sebe, "
         f"nástroj nebo situaci, nikdy na uživatele ani na jiné lidi. ({popis(n)})"
     )
 

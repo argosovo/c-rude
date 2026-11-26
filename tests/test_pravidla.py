@@ -169,6 +169,11 @@ class ReakceNaUzivatele(unittest.TestCase):
         self.assertIn("parťák", r)
         self.assertIn("nikdy na uživatele", r)
 
+    def test_radostna_nadavka(self):
+        for styl in ("podle-situace", "kajicnik", "partak", "uklidnovac"):
+            with self.subTest(styl):
+                self.assertIn("radost", reakce_na_uzivatele(P["hospoda"], styl))
+
     def test_bez_nadavek(self):
         self.assertIn("bez nadávek", reakce_na_uzivatele(P["hospoda"], "uklidnovac"))
         self.assertIn("bez nadávek", reakce_na_uzivatele(Nalada("x", 0, 2, 1, "vypnuto"), "partak"))

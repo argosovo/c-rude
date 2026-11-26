@@ -316,6 +316,8 @@ def uloz_oznamenou(data_dir: Optional[str], session_id: str, nalada: Nalada) -> 
     if not data_dir or not session_id:
         return
     stav = nacti_stav_session(data_dir, session_id)
+    if stav.get("nalada") != asdict(nalada):
+        stav.pop("doba", None)  # jiná nálada → období dne se ohlásí znovu
     stav["nalada"] = asdict(nalada)
     uloz_stav_session(data_dir, session_id, stav)
 

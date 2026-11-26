@@ -245,6 +245,15 @@ class DenniDoba(unittest.TestCase):
         self.assertIn("Nálada se změnila", ctx)
         self.assertIn("2:13", ctx)
 
+    def test_zmena_nalady_prikazem_zrusi_obdobi(self):
+        self.assertIn("2:13", ctx_of(self.prompt(NOC)))
+        skript = os.path.join(os.path.dirname(SCRIPT), "nalada.py")
+        subprocess.run(
+            [sys.executable, skript, "--data", self.env["CLAUDE_PLUGIN_DATA"], "--projekt", "/p",
+             "--session", "s1", "hospoda"], capture_output=True, text=True, check=True, env=_cisty_env(None),
+        )
+        self.assertIn("2:13", ctx_of(self.prompt(NOC)))
+
     def test_patecni_deploy(self):
         self.assertIn("pátek odpoledne", ctx_of(self.hook("PostToolUse", BASH("git push", err=False), PATEK)))
         self.assertIsNone(self.hook("PostToolUse", BASH("git push", err=False), PATEK))
@@ -285,6 +294,16 @@ class ReakceNaUzivatele(unittest.TestCase):
         self.assertIsNone(self.prompt("/c-rude:hlasky pridej Kurva drát"))
         self.assertIsNone(self.prompt("přidej „Kurva drát“"))
         self.assertIsNone(self.prompt("To je blbost."))
+        for text in (
+            "přidej ‚Kurva drát‘",
+            "napiš 'do prdele' do souboru",
+            "»Kurva« říká Pepa",
+            "  > kurva citace\nok",
+            "přidej si do hlášek: Do prdele, zase ten Docker",
+            "proč ve slovníku chybí slovo kurva?",
+        ):
+            with self.subTest(text):
+                self.assertIsNone(self.prompt(text))
         self.assertEqual(self.druhy(), [])
 
     def test_reakce_vypnuta_ale_pocita_se(self):

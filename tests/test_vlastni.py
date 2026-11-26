@@ -88,6 +88,11 @@ class Prikaz(unittest.TestCase):
         self.assertEqual(cli(*self.base, "smaz", "1").returncode, 0)
         self.assertEqual(nacti(self.d), ([], ["Hurá!"]))
 
+    def test_okolni_uvozovky_se_odstrani(self):
+        self.assertEqual(cli(*self.base, "pridej", '"vařit kafe"').returncode, 0)
+        self.assertEqual(cli(*self.base, "pridej", "oslava", "'Hurá!'").returncode, 0)
+        self.assertEqual(nacti(self.d), (["vařit kafe"], ["Hurá!"]))
+
     def test_chyby(self):
         self.assertEqual(cli(*self.base, "smaz", "9").returncode, 2)
         self.assertEqual(cli(*self.base, "smaz", "x").returncode, 2)
@@ -106,16 +111,17 @@ class PrikazSkillu(unittest.TestCase):
         prikaz = re.search(r"```bash\n(.*?)\n```", text, re.S).group(1).strip()
         vzor = re.search(r"^allowed-tools: Bash\((.*) \*\)$", text, re.M).group(1)
         self.assertTrue(prikaz.startswith(vzor + " "))
+        self.assertIn("jednoduchých uvozovek", text)
         with tempfile.TemporaryDirectory() as d:
             cmd = (
                 prikaz.replace("${CLAUDE_PLUGIN_ROOT}", os.path.realpath(REPO))
                 .replace("${CLAUDE_PLUGIN_DATA}", d)
                 .replace("${CLAUDE_PROJECT_DIR}", "/p")
-                .replace("$ARGUMENTS", "pridej Sakra, Docker.")
+                .replace("$ARGUMENTS", "pridej 'Kurva (zase); \"Docker\"'")
             )
             out = subprocess.run(["bash", "-c", cmd], capture_output=True, text=True)
             self.assertEqual(out.returncode, 0, out.stderr)
-            self.assertEqual(nacti(d), (["Sakra, Docker."], []))
+            self.assertEqual(nacti(d), (['Kurva (zase); "Docker"'], []))
 
 
 if __name__ == "__main__":

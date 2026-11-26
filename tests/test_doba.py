@@ -33,6 +33,9 @@ class Deploy(unittest.TestCase):
             ("make deploy", True), ("kubectl apply -f x.yaml", True), ("terraform apply", True),
             ("git status", False), ("npm test", False), ("echo deploy", False),
             ("git push 2>&1 | tail", True), ("", False),
+            ("git commit -m x && git push", True), ("firebase deploy", True), ("vercel deploy --prod", True),
+            ("npx wrangler deploy", True), ("gcloud app deploy", True), ("cat deploy.log", False),
+            ("grep deploy README.md", False),
         ]:
             with self.subTest(prikaz):
                 self.assertEqual(je_deploy(prikaz), ocek)

@@ -45,6 +45,7 @@ try:
     from pribeh import Serie, je_falesna_chyba, je_slozeny, klic_prikazu, vyhodnot_uspech, zaznamenej_chybu
     from statistika import (
         cisty_prompt,
+        mluvi_o_hlaskach,
         naplanuj_zminku,
         nove_odpovedi,
         pricti_den,
@@ -110,7 +111,7 @@ def _reakce_uzivatele(nalada, styl, data_dir, session, prompt, ted: datetime) ->
     posledni = uzivatel.get("posledni_reakce") if isinstance(uzivatel.get("posledni_reakce"), int) else None
     vysledek = None
     text = cisty_prompt(prompt)
-    if sprostost_textu(text) >= 2:
+    if not mluvi_o_hlaskach(prompt) and sprostost_textu(text) >= 2:
         slova = spocitej_nadavky(text)
         _bezpecne(zapis_udalost, data_dir, "nadavky_uzivatele", ted=ted, session=session,
                   slova=slova, celkem=sum(slova.values()))

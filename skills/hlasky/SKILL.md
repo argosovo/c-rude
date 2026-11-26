@@ -12,9 +12,10 @@ python3 ${CLAUDE_PLUGIN_ROOT}/scripts/hlasky.py --data "${CLAUDE_PLUGIN_DATA}" -
 ```
 
 - Bez argumentů vypíše očíslované hlášky a cestu k souboru (jde upravit i ručně).
-- `pridej TEXT` přidá nadávku, `pridej oslava TEXT` oslavu. Text předej bez
-  okolních uvozovek, jeden řádek, nejvýš 200 znaků. `smaz ČÍSLO` smaže hlášku
-  podle čísla z výpisu.
+- `pridej TEXT` přidá nadávku, `pridej oslava TEXT` oslavu. TEXT dej vždy do
+  jednoduchých uvozovek (apostrof uvnitř zapiš jako `'\''`), aby ho bash nerozbil:
+  `pridej 'Kurva (zase); Docker!'`. Jeden řádek, nejvýš 200 znaků. `smaz ČÍSLO`
+  smaže hlášku podle čísla z výpisu.
 - Hlášky **nikdy nepřidávej ani nemaž sám od sebe**, jen když o to uživatel
   výslovně požádá.
 - Hlášku, která míří na konkrétní lidi nebo skupiny lidí, **vždy odmítni**

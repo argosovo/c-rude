@@ -96,8 +96,21 @@ def odstran_kod(text: str) -> str:
 def cisty_prompt(text: str) -> str:
     """Prompt bez kódu, citací (řádky „>“) a textu v uvozovkách – ty nejsou nadávky uživatele."""
     text = odstran_kod(text)
-    text = re.sub(r"„[^“\n]*“|\"[^\"\n]*\"|“[^”\n]*”", "", text)
-    return re.sub(r"^>.*(?:\n|$)", "", text, flags=re.M)
+    text = re.sub(
+        r"„[^“\n]*“|‚[^‘\n]*‘|\"[^\"\n]*\"|“[^”\n]*”|‘[^’\n]*’|'[^'\n]*'|»[^«\n]*«|«[^»\n]*»",
+        "", text,
+    )
+    return re.sub(r"^[ \t]*>.*(?:\n|$)", "", text, flags=re.M)
+
+
+# Prompt, který mluví o hláškách nebo slovníku, není nadávání (uživatel je přidává).
+_O_HLASKACH = re.compile(
+    r"hlášk|hlášek|hlask|hlasek|slovník|slovnik|nadávk|nadávek|nadavk|nadavek|c-rude", re.IGNORECASE
+)
+
+
+def mluvi_o_hlaskach(text: str) -> bool:
+    return bool(_O_HLASKACH.search(text))
 
 
 def _je_prompt_uzivatele(zaznam: dict) -> bool:
