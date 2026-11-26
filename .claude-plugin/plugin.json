@@ -12,14 +12,14 @@
       "title": "Nálada",
       "description": "Výchozí nálada: vypnuto (mlčí), slusny (sakra, krucinál), klasika (vulgárně jen při chybách, jako dřív), kamarad (ironie a humor), hospoda a dlazdic (sprostě i v konverzaci).",
       "options": [
-        "vypnuto",
-        "slusny",
-        "klasika",
-        "kamarad",
-        "hospoda",
-        "dlazdic"
+        "vypnuto – plugin mlčí",
+        "slusny – sakra, krucinál",
+        "klasika – vulgárně při chybách",
+        "kamarad – ironie a humor, nadávky jen při chybách",
+        "hospoda – sprostě i v řeči",
+        "dlazdic – maximum"
       ],
-      "default": "klasika"
+      "default": "klasika – vulgárně při chybách"
     },
     "sprostost": {
       "type": "string",
@@ -27,11 +27,11 @@
       "description": "0 žádná, 1 slušná (sakra), 2 peprná (do prdele), 3 sprostá (kurva), 4 vulgární. „podle nálady“ = vezme se z nálady.",
       "options": [
         "podle nálady",
-        "0",
-        "1",
-        "2",
-        "3",
-        "4"
+        "▯▯▯▯ 0 – žádná",
+        "▮▯▯▯ 1 – slušná (sakra, krucinál)",
+        "▮▮▯▯ 2 – peprná (do prdele, ty vole)",
+        "▮▮▮▯ 3 – sprostá (kurva)",
+        "▮▮▮▮ 4 – vulgární"
       ],
       "default": "podle nálady"
     },
@@ -41,10 +41,10 @@
       "description": "0 žádná, 1 jemná, 2 sarkastická, 3 jedovatá. Vždy jen na Clauda a situaci, nikdy na tebe.",
       "options": [
         "podle nálady",
-        "0",
-        "1",
-        "2",
-        "3"
+        "▯▯▯ 0 – žádná",
+        "▮▯▯ 1 – jemná",
+        "▮▮▯ 2 – sarkastická",
+        "▮▮▮ 3 – jedovatá"
       ],
       "default": "podle nálady"
     },
@@ -54,10 +54,10 @@
       "description": "0 žádný, 1 občas vtip, 2 přirovnání a nadsázka, 3 absurdní přirovnání a hyperboly.",
       "options": [
         "podle nálady",
-        "0",
-        "1",
-        "2",
-        "3"
+        "▯▯▯ 0 – žádný",
+        "▮▯▯ 1 – občas vtip",
+        "▮▮▯ 2 – přirovnání a nadsázka",
+        "▮▮▮ 3 – absurdní přirovnání"
       ],
       "default": "podle nálady"
     },
@@ -67,11 +67,24 @@
       "description": "vypnuto = styl jen při chybách, bez-nadavek = v řeči ironie a humor, naplno = v řeči i nadávky.",
       "options": [
         "podle nálady",
-        "vypnuto",
-        "bez-nadavek",
-        "naplno"
+        "vypnuto – jen při chybách",
+        "bez-nadavek – ironie a humor bez nadávek",
+        "naplno – i nadávky"
       ],
       "default": "podle nálady"
+    },
+    "reakce": {
+      "type": "string",
+      "title": "Reakce na tvoje nadávky",
+      "description": "Jak Claude zareaguje, když nadáváš ty (nanejvýš jednou za 5 zpráv, citace a kód se nepočítají). Nikdy nemíří na tebe.",
+      "options": [
+        "podle-situace – kajícník nebo parťák",
+        "kajicnik – vezme vinu na sebe",
+        "partak – nadává s tebou na situaci",
+        "uklidnovac – uklidní, bez nadávek",
+        "vypnuto – nereaguje"
+      ],
+      "default": "podle-situace – kajícník nebo parťák"
     }
   }
 }

@@ -16,6 +16,8 @@ from konfigurace import (  # noqa: E402
     nacti_projekt,
     nacti_stav_session,
     normalizuj_hodnotu,
+    popisek,
+    spocitej_reakci,
     smaz_projekt,
     spocitej,
     uklid_sessions,
@@ -212,6 +214,39 @@ class Sessions(unittest.TestCase):
         os.utime(stara, (pred_8_dny, pred_8_dny))
         uklid_sessions(self.d, max_dni=7)
         self.assertEqual(os.listdir(os.path.join(self.d, "sessions")), ["cerstva.json"])
+
+
+class PopiskyAReakce(unittest.TestCase):
+    def test_popisky_s_metrem(self):
+        self.assertEqual(normalizuj_hodnotu("sprostost", "▮▮▮▯ 3 – sprostá (kurva)"), "3")
+        self.assertEqual(normalizuj_hodnotu("nalada", "hospoda – sprostě i v řeči"), "hospoda")
+        self.assertEqual(normalizuj_hodnotu("konverzace", "bez-nadavek – ironie a humor bez nadávek"), "bez-nadavek")
+        self.assertEqual(normalizuj_hodnotu("reakce", "partak – nadává s tebou na situaci"), "partak")
+        self.assertEqual(normalizuj_hodnotu("sprostost", "3"), "3")
+        self.assertIsNone(normalizuj_hodnotu("sprostost", "podle nálady"))
+        self.assertIsNone(normalizuj_hodnotu("reakce", "hospoda"))
+
+    def test_popisek(self):
+        self.assertEqual(popisek("sprostost", 4), "▮▮▮▮ 4 – vulgární")
+        self.assertEqual(popisek("nalada", "x"), "x")
+
+    def test_reakce_vrstvy(self):
+        self.assertEqual(spocitej_reakci({}, {}), ("podle-situace", "výchozí"))
+        self.assertEqual(
+            spocitej_reakci({"reakce": "kajicnik – vezme vinu na sebe"}, {}), ("kajicnik", "nastavení pluginu")
+        )
+        self.assertEqual(
+            spocitej_reakci({"reakce": "kajicnik – vezme vinu na sebe"}, {"reakce": "partak"}), ("partak", "projekt")
+        )
+
+    def test_reakce_nemeni_naladu(self):
+        self.assertEqual(spocitej({"reakce": "partak"}, {})[0], PROFILY["klasika"])
+
+    def test_nalada_projektu_nemaze_reakci(self):
+        with tempfile.TemporaryDirectory() as d:
+            uloz_projekt(d, "/p", {"reakce": "partak"})
+            uloz_projekt(d, "/p", {"nalada": "hospoda"})
+            self.assertEqual(nacti_projekt(d, "/p"), {"nalada": "hospoda", "reakce": "partak"})
 
 
 class StavSession(unittest.TestCase):

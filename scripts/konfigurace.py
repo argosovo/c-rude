@@ -43,9 +43,60 @@ PROFILY = {
 VYCHOZI = "klasika"
 
 OSY = ("sprostost", "ironie", "humor", "konverzace")
-KLICE = ("nalada",) + OSY
+KLICE = ("nalada",) + OSY + ("reakce",)
 MAXIMA = {"sprostost": 4, "ironie": 3, "humor": 3}
 KONVERZACE = ("vypnuto", "bez-nadavek", "naplno")
+
+# Styl reakce na nadávky uživatele: nastavení vedle nálady, ne její součást
+# (přepnutí nálady ho nemaže).
+REAKCE = ("podle-situace", "kajicnik", "partak", "uklidnovac", "vypnuto")
+VYCHOZI_REAKCE = "podle-situace"
+
+# Popisky s metrem pro userConfig.options v plugin.json. Claude Code neumí oddělit
+# popisek možnosti od hodnoty, takže popisek JE uložená hodnota a
+# normalizuj_hodnotu z něj vyčte, co potřebuje (odřízne metr a text za „ – “).
+PODLE_NALADY = "podle nálady"
+POPISKY = {
+    "nalada": {
+        "vypnuto": "vypnuto – plugin mlčí",
+        "slusny": "slusny – sakra, krucinál",
+        "klasika": "klasika – vulgárně při chybách",
+        "kamarad": "kamarad – ironie a humor, nadávky jen při chybách",
+        "hospoda": "hospoda – sprostě i v řeči",
+        "dlazdic": "dlazdic – maximum",
+    },
+    "sprostost": {
+        "0": "▯▯▯▯ 0 – žádná",
+        "1": "▮▯▯▯ 1 – slušná (sakra, krucinál)",
+        "2": "▮▮▯▯ 2 – peprná (do prdele, ty vole)",
+        "3": "▮▮▮▯ 3 – sprostá (kurva)",
+        "4": "▮▮▮▮ 4 – vulgární",
+    },
+    "ironie": {
+        "0": "▯▯▯ 0 – žádná",
+        "1": "▮▯▯ 1 – jemná",
+        "2": "▮▮▯ 2 – sarkastická",
+        "3": "▮▮▮ 3 – jedovatá",
+    },
+    "humor": {
+        "0": "▯▯▯ 0 – žádný",
+        "1": "▮▯▯ 1 – občas vtip",
+        "2": "▮▮▯ 2 – přirovnání a nadsázka",
+        "3": "▮▮▮ 3 – absurdní přirovnání",
+    },
+    "konverzace": {
+        "vypnuto": "vypnuto – jen při chybách",
+        "bez-nadavek": "bez-nadavek – ironie a humor bez nadávek",
+        "naplno": "naplno – i nadávky",
+    },
+    "reakce": {
+        "podle-situace": "podle-situace – kajícník nebo parťák",
+        "kajicnik": "kajicnik – vezme vinu na sebe",
+        "partak": "partak – nadává s tebou na situaci",
+        "uklidnovac": "uklidnovac – uklidní, bez nadávek",
+        "vypnuto": "vypnuto – nereaguje",
+    },
+}
 
 ZDROJ_VYCHOZI = "výchozí"
 ZDROJ_PLUGIN = "nastavení pluginu"
@@ -63,13 +114,24 @@ def normalizuj_nazev(text: str) -> str:
     return re.sub(r"\s+", "-", bez_diakritiky.strip().lower())
 
 
+def popisek(klic: str, hodnota) -> str:
+    """Popisek s metrem (jako v nastavení pluginu), jinak hodnota jako text."""
+    return POPISKY.get(klic, {}).get(str(hodnota), str(hodnota))
+
+
 def normalizuj_hodnotu(klic: str, hodnota: str) -> Optional[str]:
-    """Platná normalizovaná hodnota pro daný klíč, jinak None."""
+    """Platná normalizovaná hodnota pro daný klíč, jinak None.
+
+    Přijme holou hodnotu (`3`, `hospoda`) i popisek s metrem
+    (`▮▮▮▯ 3 – sprostá (kurva)`, `hospoda – sprostě i v řeči`).
+    """
     if not isinstance(hodnota, str):
         return None
-    h = normalizuj_nazev(hodnota)
+    h = normalizuj_nazev(hodnota.strip().lstrip("▮▯ ").split(" – ")[0])
     if klic == "nalada":
         return h if h in PROFILY else None
+    if klic == "reakce":
+        return h if h in REAKCE else None
     if klic == "konverzace":
         return h if h in KONVERZACE else None
     if klic in MAXIMA:
@@ -105,6 +167,16 @@ def spocitej(globalni: dict, projekt: dict) -> tuple:
                 hodnoty[osa] = h if osa == "konverzace" else int(h)
                 zdroje[osa] = jmeno
     return Nalada(**hodnoty), zdroje
+
+
+def spocitej_reakci(globalni: dict, projekt: dict) -> tuple:
+    """Styl reakce na nadávky uživatele a odkud se vzal."""
+    hodnota, zdroj = VYCHOZI_REAKCE, ZDROJ_VYCHOZI
+    for vrstva, jmeno in ((globalni, ZDROJ_PLUGIN), (projekt, ZDROJ_PROJEKT)):
+        h = normalizuj_hodnotu("reakce", (vrstva or {}).get("reakce"))
+        if h is not None:
+            hodnota, zdroj = h, jmeno
+    return hodnota, zdroj
 
 
 # --- úložiště -------------------------------------------------------------
@@ -164,7 +236,8 @@ def nacti_projekt(data_dir: Optional[str], projekt: str) -> dict:
 def uloz_projekt(data_dir: str, projekt: str, zmeny: dict) -> dict:
     """Uloží změny nastavení projektu a vrátí jeho nový stav.
 
-    Nálada v `zmeny` smaže dřívější osy projektu. Neplatná hodnota → ValueError.
+    Nálada v `zmeny` smaže dřívější osy projektu (styl reakce nechá).
+    Neplatná hodnota → ValueError.
     """
     normalizovane = {}
     for klic, hodnota in zmeny.items():
@@ -174,7 +247,9 @@ def uloz_projekt(data_dir: str, projekt: str, zmeny: dict) -> dict:
         normalizovane[klic] = h
     vse = _vsechny_projekty(data_dir)
     klic = _klic_projektu(projekt)
-    stav = {} if "nalada" in normalizovane else _vycisti_vrstvu(vse.get(klic))
+    stav = _vycisti_vrstvu(vse.get(klic))
+    if "nalada" in normalizovane:
+        stav = {k: v for k, v in stav.items() if k not in OSY}
     stav.update(normalizovane)
     vse[klic] = stav
     _zapis_json(os.path.join(data_dir, SOUBOR_PROJEKTU), vse)

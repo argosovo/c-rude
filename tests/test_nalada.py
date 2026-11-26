@@ -33,13 +33,14 @@ class Nalada(unittest.TestCase):
         out = cli(*self.base)
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn(popis(PROFILY["klasika"]), out.stdout)
-        self.assertIn("sprostost: 4 (výchozí)", out.stdout)
+        self.assertIn("sprostost: ▮▮▮▮ 4 – vulgární (výchozí)", out.stdout)
+        self.assertIn("reakce: podle-situace – kajícník nebo parťák (výchozí)", out.stdout)
         self.assertIn("dlazdic", out.stdout)
 
     def test_vypis_s_nastavenim_pluginu(self):
         out = cli(*self.base, "--globalni", "nalada=hospoda;ironie=${user_config.ironie}")
-        self.assertIn("sprostost: 3 (nastavení pluginu)", out.stdout)
-        self.assertIn("ironie: 2 (nastavení pluginu)", out.stdout)
+        self.assertIn("sprostost: ▮▮▮▯ 3 – sprostá (kurva) (nastavení pluginu)", out.stdout)
+        self.assertIn("ironie: ▮▮▯ 2 – sarkastická (nastavení pluginu)", out.stdout)
 
     def test_nastav_naladu(self):
         out = cli(*self.base, "hospoda")
@@ -52,7 +53,7 @@ class Nalada(unittest.TestCase):
     def test_osa_projektu_ve_vypisu(self):
         cli(*self.base, "hospoda")
         cli(*self.base, "ironie=0")
-        self.assertIn("ironie: 0 (projekt)", cli(*self.base).stdout)
+        self.assertIn("ironie: ▯▯▯ 0 – žádná (projekt)", cli(*self.base).stdout)
 
     def test_diakritika(self):
         cli(*self.base, "Slušný")
@@ -63,6 +64,13 @@ class Nalada(unittest.TestCase):
         out = cli(*self.base, "ironie=3", "sprostost=1")
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertEqual(nacti_projekt(self.d, "/p"), {"nalada": "slusny", "ironie": "3", "sprostost": "1"})
+
+    def test_reakce_pro_projekt(self):
+        out = cli(*self.base, "reakce=partak")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertEqual(nacti_projekt(self.d, "/p"), {"reakce": "partak"})
+        self.assertIn("reakce: partak – nadává s tebou na situaci (projekt)", cli(*self.base).stdout)
+        self.assertEqual(cli(*self.base, "reakce=hospoda").returncode, 2)
 
     def test_vypnuto(self):
         self.assertIn("mluv normálně", cli(*self.base, "vypnuto").stdout)

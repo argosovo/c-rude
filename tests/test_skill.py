@@ -60,12 +60,15 @@ class PrikazSkillu(unittest.TestCase):
         self.assertIn("Platí: nálada slusny", out.stdout)
 
     def test_ulozeno_vsechno(self):
-        hodnoty = {"nalada": "hospoda", "sprostost": "podle nálady", "ironie": "0",
-                   "humor": "podle nálady", "konverzace": "bez-nadavek"}
+        hodnoty = {"nalada": "hospoda – sprostě i v řeči", "sprostost": "podle nálady",
+                   "ironie": "▯▯▯ 0 – žádná", "humor": "podle nálady",
+                   "konverzace": "bez-nadavek – ironie a humor bez nadávek",
+                   "reakce": "kajicnik – vezme vinu na sebe"}
         out = spust(self.d, hodnoty, "")
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertIn("ironie: 0 (nastavení pluginu)", out.stdout)
-        self.assertIn("konverzace: bez-nadavek (nastavení pluginu)", out.stdout)
+        self.assertIn("ironie: ▯▯▯ 0 – žádná (nastavení pluginu)", out.stdout)
+        self.assertIn("konverzace: bez-nadavek – ironie a humor bez nadávek (nastavení pluginu)", out.stdout)
+        self.assertIn("reakce: kajicnik – vezme vinu na sebe (nastavení pluginu)", out.stdout)
 
     def test_allowed_tools_sedi_na_prikaz(self):
         vzor = re.search(r"^allowed-tools: Bash\((.*) \*\)$", text_skillu(), re.M).group(1)
