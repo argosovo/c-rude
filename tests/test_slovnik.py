@@ -8,8 +8,20 @@ import unittest
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts"))
 
 from konfigurace import PROFILY  # noqa: E402
-from nadavky import SKUPINY  # noqa: E402
-from slovnik import okno, sprostost_textu, vsechny_hlasky, vyber_hlasky  # noqa: E402
+from nadavky import OSLAVY, SKUPINY  # noqa: E402
+from pribeh import cilova_sprostost  # noqa: E402
+from slovnik import (  # noqa: E402
+    KORENY,
+    REZIGNACE,
+    okno,
+    okno_oslav,
+    spocitej_nadavky,
+    sprostost_textu,
+    vsechny_hlasky,
+    vyber_hlasky,
+    vyber_oslavu,
+    vyber_pro_serii,
+)
 
 
 class SprostostTextu(unittest.TestCase):
@@ -92,6 +104,67 @@ class NoveHlasky(unittest.TestCase):
                 self.assertGreaterEqual(len(texty), minimum)
                 spatne = [t for t in texty if not mez_min <= sprostost_textu(t) <= mez_max]
                 self.assertEqual(spatne, [])
+
+
+class PocitaniNadavek(unittest.TestCase):
+    def test_pocita_vyskyty_podle_nazvu(self):
+        self.assertEqual(spocitej_nadavky("Kurva, kurva! Do prdele, ty vole."), {"kurva": 2, "prdel": 1, "vůl": 1})
+
+    def test_nic(self):
+        self.assertEqual(spocitej_nadavky("To je ale sranda."), {})
+
+    def test_koreny_maji_nazev(self):
+        self.assertTrue(all(len(k) == 3 for k in KORENY))
+
+
+class VyberProSerii(unittest.TestCase):
+    def test_uroven_podle_serie(self):
+        rng = random.Random(2)
+        for s, h, d in [(3, 3, 1), (3, 3, 2), (4, 3, 1), (4, 3, 3), (1, 1, 4)]:
+            c = cilova_sprostost(s, d)
+            for _ in range(50):
+                with self.subTest(sprostost=s, humor=h, delka=d):
+                    vyber = vyber_pro_serii(s, h, d, rng)
+                    self.assertTrue(vyber)
+                    self.assertTrue(all(max(0, c - 1) <= sprostost_textu(x) <= c for x in vyber), vyber)
+
+    def test_od_pate_chyby_rezignace(self):
+        rng = random.Random(3)
+        rez = {x.text for x in vsechny_hlasky() if x.skupina in REZIGNACE}
+        for _ in range(50):
+            self.assertTrue(set(vyber_pro_serii(3, 3, 5, rng)) <= rez)
+
+    def test_bez_sprostosti_nic(self):
+        self.assertEqual(vyber_pro_serii(0, 3, 3), [])
+
+
+class Oslavy(unittest.TestCase):
+    def test_kazda_nalada_ma_aspon_10_oslav(self):
+        for nazev, n in PROFILY.items():
+            if n.sprostost:
+                with self.subTest(nazev):
+                    self.assertGreaterEqual(len(okno_oslav(n.sprostost, n.humor)), 10)
+
+    def test_skupiny_oslav(self):
+        for sk, (humor, lo, hi, minimum) in {
+            "oslava-slusna": (1, 0, 1, 18),
+            "oslava-pepr": (2, 2, 2, 12),
+            "oslava-sprosta": (2, 3, 4, 15),
+        }.items():
+            with self.subTest(sk):
+                h, texty = OSLAVY[sk]
+                self.assertEqual(h, humor)
+                self.assertGreaterEqual(len(texty), minimum)
+                self.assertEqual([x for x in texty if not lo <= sprostost_textu(x) <= hi], [])
+
+    def test_vyber_oslavy(self):
+        self.assertIsNone(vyber_oslavu(0, 3))
+        rng = random.Random(4)
+        self.assertIn(vyber_oslavu(1, 1, rng), {x.text for x in okno_oslav(1, 1)})
+
+    def test_oslavy_se_nemichaji_s_nadavkami(self):
+        oslavy = [x for _, (_, texty) in OSLAVY.items() for x in texty]
+        self.assertTrue(set(oslavy).isdisjoint({x.text for x in vsechny_hlasky()}))
 
 
 if __name__ == "__main__":

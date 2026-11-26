@@ -778,3 +778,69 @@ SKUPINY = {
         "Debil jsem já, ne ten kompilátor.",
     ]),
 }
+
+# Oslavy: když příkaz, který opakovaně padal, konečně projde.
+# Zvlášť od SKUPINY, aby se oslavy nemíchaly s nadávkami.
+# název skupiny -> (úroveň humoru 0–3, hlášky)
+OSLAVY = {
+    # --- slušná radost ---
+    "oslava-slusna": (1, [
+        "Hurá, ono to jede.",
+        "No konečně!",
+        "Sláva, funguje to.",
+        "Ani nevím, co jsem udělal, ale funguje to.",
+        "Tadá! Zelená.",
+        "Krucinál, ono to fakt prošlo.",
+        "Sakra, to je krásná zelená.",
+        "Konečně. Ještě že jsem se nevzdal.",
+        "Tak vidíš, šlo to. Napotřetí, ale šlo.",
+        "Do háje, funguje to! Nikomu to neříkej, ať to nezakřiknu.",
+        "Hurá, testy mě zase mají rády.",
+        "Výborně, chyba je poražena. Prozatím.",
+        "Hergot, já jsem to opravdu spravil.",
+        "No vida, stačilo jen pětkrát zkusit totéž trochu jinak.",
+        "Zelená! Jdu si dát virtuální kafe.",
+        "Tak tohle se povedlo. Zapíšu si datum.",
+        "Safra, ono to běží. Nesahat.",
+        "Sláva! Kompilátor mi odpustil.",
+        "Ksakru, to byl porod. Ale je to venku.",
+        "Jupí. Tohle si zarámuju.",
+    ]),
+    # --- peprná radost ---
+    "oslava-pepr": (2, [
+        "No konečně, do prdele!",
+        "Ty vole, ono to jede!",
+        "Do prdele, zelená! Ani tomu nevěřím.",
+        "Ty vole, já to fakt spravil.",
+        "Hovno chyba, teď už to jede.",
+        "Do prdele práce, konečně!",
+        "Ty vole, to byl porod. Ale je to tam.",
+        "No do prdele, ono to prošlo napoprvé. Teda napotřetí.",
+        "Ty vole, testy zelené jak tráva u sousedů.",
+        "Do prdele, já jsem génius. Na chvíli.",
+        "Ty vole, ani nevím, co jsem změnil, ale nesahám na to.",
+        "Hovno, že to nepůjde. Šlo to.",
+        "Do prdele s chybou, jedeme dál!",
+        "Ty vole, taková radost a ještě zadarmo.",
+    ]),
+    # --- sprostá radost ---
+    "oslava-sprosta": (2, [
+        "Kurva, ono to jede!",
+        "No konečně, kurva!",
+        "Kurva drát, zelená!",
+        "Kurva, já to fakt spravil. Někdo mi podejte medaili.",
+        "Do hajzlu s chybou, jedeme!",
+        "Kurva, to byla bitva. Ale vyhraná.",
+        "Ty kurva, ono to prošlo!",
+        "Kurva, nesahat, nedýchat, funguje to.",
+        "Konečně, kurva! Tohle si zarámuju.",
+        "Píča, ono to fakt jede!",
+        "Do píči, zelená! Kdo by to řekl.",
+        "Kurva, testy prošly a já jsem dojatej.",
+        "Ty vole, kurva, funguje to!",
+        "Kurva, tak tohle je výhra jak hrom.",
+        "Kurva, chyba je v hajzlu a já jsem king.",
+        "Píča, tak to jsem nečekal. Funguje to.",
+        "Do hajzlu, ono to vážně jede!",
+    ]),
+}

@@ -10,23 +10,33 @@ import re
 import sys
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from nadavky import SKUPINY  # noqa: E402
+from nadavky import OSLAVY, SKUPINY  # noqa: E402
+from pribeh import cilova_sprostost  # noqa: E402
 
-# (úroveň, regex) – vyhodnocuje se bez ohledu na velikost písmen
+# (úroveň, regex, název pro statistiku) – vyhodnocuje se bez ohledu na velikost písmen
 KORENY = (
-    (4, r"p[íi]č"), (4, r"kokot"), (4, r"zmrd"), (4, r"čur[áa]k"), (4, r"jeb"), (4, r"šuk"),
-    (3, r"kurv"), (3, r"kurev"), (3, r"hajzl"), (3, r"zasran"), (3, r"posra"), (3, r"nasra"),
-    (3, r"sračk"), (3, r"\bsral"), (3, r"\bsr[aá]t\b"),
-    (2, r"prdel"), (2, r"hovn"), (2, r"hovad"), (2, r"\bvole\b"), (2, r"\bvůl\b"),
-    (2, r"kráv[ao]\b"), (2, r"debil"), (2, r"poser"),
-    (1, r"sakra"), (1, r"kruci"), (1, r"himl"), (1, r"hergot"), (1, r"\bháj"), (1, r"ksakru"),
-    (1, r"safra"), (1, r"zatracen"), (1, r"ježiš"), (1, r"prčic"), (1, r"blb"), (1, r"pitom"),
-    (1, r"idiot"),
+    (4, r"p[íi]č", "píča"), (4, r"kokot", "kokot"), (4, r"zmrd", "zmrd"),
+    (4, r"čur[áa]k", "čurák"), (4, r"jeb", "jebat"), (4, r"šuk", "šukat"),
+    (3, r"kurv", "kurva"), (3, r"kurev", "kurva"), (3, r"hajzl", "hajzl"),
+    (3, r"zasran", "srát"), (3, r"posra", "srát"), (3, r"nasra", "srát"),
+    (3, r"sračk", "srát"), (3, r"\bsral", "srát"), (3, r"\bsr[aá]t\b", "srát"),
+    (2, r"prdel", "prdel"), (2, r"hovn", "hovno"), (2, r"hovad", "hovado"),
+    (2, r"\bvole\b", "vůl"), (2, r"\bvůl\b", "vůl"), (2, r"kráv[ao]\b", "kráva"),
+    (2, r"debil", "debil"), (2, r"poser", "poser"),
+    (1, r"sakra", "sakra"), (1, r"ksakru", "sakra"), (1, r"kruci", "krucinál"),
+    (1, r"himl", "himl"), (1, r"hergot", "hergot"), (1, r"\bháj", "do háje"),
+    (1, r"safra", "safra"), (1, r"zatracen", "zatraceně"), (1, r"ježiš", "ježiš"),
+    (1, r"prčic", "do prčic"), (1, r"blb", "blbost"), (1, r"pitom", "pitomost"),
+    (1, r"idiot", "idiot"),
 )
-_KORENY = tuple((uroven, re.compile(vzor, re.IGNORECASE)) for uroven, vzor in KORENY)
+_KORENY = tuple((uroven, re.compile(vzor, re.IGNORECASE), nazev) for uroven, vzor, nazev in KORENY)
+
+# Skupiny, které se přednostně berou od 5. chyby v sérii
+REZIGNACE = ("kdyz-uz-to-nejde", "vypovedi", "hyperbola-zkazy")
+REZIGNACE_OD = 5
 
 # Kolik hlášek se pošle najednou (1–3), stejně jako dřív
 POCET = (1, 1, 1, 2, 2, 3)
@@ -41,20 +51,39 @@ class Hlaska:
 
 
 def sprostost_textu(text: str) -> int:
-    return max((uroven for uroven, vzor in _KORENY if vzor.search(text)), default=0)
+    return max((uroven for uroven, vzor, _ in _KORENY if vzor.search(text)), default=0)
 
 
-@lru_cache(maxsize=1)
-def _vsechny() -> tuple:
+def spocitej_nadavky(text: str) -> Dict[str, int]:
+    """Počet výskytů nadávek v textu podle názvu kořene (jen nenulové)."""
+    pocty: Dict[str, int] = {}
+    for _, vzor, nazev in _KORENY:
+        n = len(vzor.findall(text))
+        if n:
+            pocty[nazev] = pocty.get(nazev, 0) + n
+    return pocty
+
+
+def _ze_skupin(skupiny: dict) -> tuple:
     videne = set()
     vysledek = []
-    for skupina, (humor, texty) in SKUPINY.items():
+    for skupina, (humor, texty) in skupiny.items():
         for text in texty:
             if text in videne:
                 continue
             videne.add(text)
             vysledek.append(Hlaska(text, sprostost_textu(text), humor, skupina))
     return tuple(vysledek)
+
+
+@lru_cache(maxsize=1)
+def _vsechny() -> tuple:
+    return _ze_skupin(SKUPINY)
+
+
+@lru_cache(maxsize=1)
+def _vsechny_oslavy() -> tuple:
+    return _ze_skupin(OSLAVY)
 
 
 def vsechny_hlasky() -> List[Hlaska]:
@@ -67,12 +96,41 @@ def okno(sprostost: int, humor: int) -> List[Hlaska]:
     return [h for h in _vsechny() if dolni <= h.sprostost <= sprostost and h.humor <= humor]
 
 
-def vyber_hlasky(sprostost: int, humor: int, rng: Optional[random.Random] = None) -> List[str]:
-    if sprostost <= 0:
-        return []
-    rng = rng or random
-    pool = okno(sprostost, humor)
+def _losuj(pool: list, rng) -> List[str]:
     if not pool:
         return []
     pocet = min(rng.choice(POCET), len(pool))
     return [h.text for h in rng.sample(pool, pocet)]
+
+
+def vyber_hlasky(sprostost: int, humor: int, rng: Optional[random.Random] = None) -> List[str]:
+    if sprostost <= 0:
+        return []
+    return _losuj(okno(sprostost, humor), rng or random)
+
+
+def vyber_pro_serii(
+    sprostost: int, humor: int, delka: int, rng: Optional[random.Random] = None
+) -> List[str]:
+    """Hlášky pro N. chybu v sérii: úroveň c−1…c (c roste se sérií), od 5. chyby rezignace."""
+    if sprostost <= 0:
+        return []
+    c = cilova_sprostost(sprostost, delka)
+    pool = [h for h in _vsechny() if max(0, c - 1) <= h.sprostost <= c and h.humor <= humor]
+    if delka >= REZIGNACE_OD:
+        rezignace = [h for h in pool if h.skupina in REZIGNACE]
+        if rezignace:
+            pool = rezignace
+    return _losuj(pool or okno(sprostost, humor), rng or random)
+
+
+def okno_oslav(sprostost: int, humor: int) -> List[Hlaska]:
+    dolni = max(0, sprostost - 2)
+    return [h for h in _vsechny_oslavy() if dolni <= h.sprostost <= sprostost and h.humor <= humor]
+
+
+def vyber_oslavu(sprostost: int, humor: int, rng: Optional[random.Random] = None) -> Optional[str]:
+    if sprostost <= 0:
+        return None
+    pool = okno_oslav(sprostost, humor)
+    return (rng or random).choice(pool).text if pool else None
